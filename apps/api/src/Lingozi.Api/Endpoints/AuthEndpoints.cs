@@ -98,6 +98,7 @@ internal static partial class AuthEndpoints
     internal static async Task<IResult> RequestEmailCodeAsync(
         RequestEmailCodeRequest? body,
         LoginCodeRequestService service,
+        DevelopmentLoginMode development,
         HttpContext context,
         ILogger<RequestEmailCodeRequest> logger,
         CancellationToken cancellationToken)
@@ -114,7 +115,8 @@ internal static partial class AuthEndpoints
             default:
                 // Same body whether or not the email already has an account (BR-AUTH-007).
                 return TypedResults.Json(
-                    new RequestEmailCodeResponse("check-email", LoginCodeRequestResult.ResendAfterSeconds),
+                    new RequestEmailCodeResponse(development.Enabled ? "development-code" : "check-email",
+                        development.Enabled ? 0 : LoginCodeRequestResult.ResendAfterSeconds),
                     statusCode: StatusCodes.Status202Accepted);
         }
     }
@@ -171,6 +173,6 @@ public sealed record VerifyEmailCodeRequest(string? Email, string? Code);
 /// <param name="RedirectTo">Where the web app goes next (the library, FEAT-02).</param>
 public sealed record VerifyEmailCodeResponse(string RedirectTo);
 
-/// <param name="Status">Always <c>check-email</c>.</param>
+/// <param name="Status"><c>check-email</c> for email verification; <c>development-code</c> for explicit local development.</param>
 /// <param name="ResendAfterSeconds">Seconds before the next code may be requested.</param>
 public sealed record RequestEmailCodeResponse(string Status, int ResendAfterSeconds);

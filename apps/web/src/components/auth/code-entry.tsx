@@ -44,7 +44,15 @@ type Failure =
  * A correct code signs the user in and opens the library. A locked or unavailable code offers "Gửi mã mới",
  * which returns to sign-in to request a new code. "Không nhận được mã?" stays disabled until US-AUTH-07.
  */
-export function CodeEntry({ email, initialRemainingSeconds }: { email: string; initialRemainingSeconds: number }) {
+export function CodeEntry({
+  email,
+  initialRemainingSeconds,
+  developmentMode = false,
+}: {
+  email: string;
+  initialRemainingSeconds: number;
+  developmentMode?: boolean;
+}) {
   const t = useTranslations("Auth.code");
   const router = useRouter();
   const [cells, setCells] = useState<string[]>(() => Array.from({ length: CODE_LENGTH }, () => ""));
@@ -59,10 +67,11 @@ export function CodeEntry({ email, initialRemainingSeconds }: { email: string; i
   const needsNewCode = failure?.kind === "locked" || failure?.kind === "unavailable";
 
   useEffect(() => {
+    if (developmentMode) return;
     const deadline = Date.now() + initialRemainingSeconds * 1000;
     const timer = setInterval(() => setRemaining(Math.max(0, Math.ceil((deadline - Date.now()) / 1000))), 1000);
     return () => clearInterval(timer);
-  }, [initialRemainingSeconds]);
+  }, [initialRemainingSeconds, developmentMode]);
 
   useEffect(() => {
     refs.current[0]?.focus();
@@ -183,8 +192,10 @@ export function CodeEntry({ email, initialRemainingSeconds }: { email: string; i
         <p className="mt-4 text-base text-secondary">{t("locked")}</p>
       ) : (
         <p className="mt-4 text-base text-secondary">
-          {t("intro", { email })}
-          <span className="block">{t("validity", { remaining: formatRemaining(remaining) })}</span>
+          {developmentMode ? t("developmentIntro", { email }) : t("intro", { email })}
+          {!developmentMode && (
+            <span className="block">{t("validity", { remaining: formatRemaining(remaining) })}</span>
+          )}
         </p>
       )}
 
@@ -245,7 +256,7 @@ export function CodeEntry({ email, initialRemainingSeconds }: { email: string; i
 
       <p className="mt-4 flex gap-3 text-xs text-muted">
         <button type="button" disabled className="cursor-not-allowed">
-          {t("notReceived")}
+          {developmentMode ? t("developmentLabel") : t("notReceived")}
         </button>
         <button
           type="button"

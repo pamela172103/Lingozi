@@ -1,3 +1,4 @@
+using Lingozi.Accounts.Authentication;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -7,10 +8,12 @@ namespace Lingozi.Accounts.Email;
 
 /// <summary>Background worker that polls the outbox. Without <c>Email:SmtpHost</c> it does nothing and messages stay Pending.</summary>
 public sealed partial class EmailOutboxWorker(
-    IServiceScopeFactory scopes, IOptions<EmailOptions> options, ILogger<EmailOutboxWorker> logger) : BackgroundService
+    IServiceScopeFactory scopes, IOptions<EmailOptions> options, ILogger<EmailOutboxWorker> logger, DevelopmentLoginMode development) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        if (development.Enabled) return;
+
         if (!options.Value.IsConfigured)
         {
             LogNotConfigured(logger);

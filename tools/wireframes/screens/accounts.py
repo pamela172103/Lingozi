@@ -240,3 +240,15 @@ def w22():
     form = lib.vocab_form(term="give up", meaning="từ bỏ", pos="Động từ")
     return lib.form_page("vocab", "Thêm từ vựng", "Từ vựng", form,
                          banner=Alert("danger", "Phiên làm việc không hợp lệ. Vui lòng tải lại trang.", action=Button("Tải lại", "secondary")))
+
+
+@screen("W-AUTH-24", F, "Development: nhập sáu số bất kỳ, không gửi email", [
+    "Chỉ bật khi host là Development và Auth:AllowAnyDevelopmentCode=true.",
+    "Không gửi Mailpit/email; không đếm hạn mã. Đủ sáu chữ số thì xác nhận, tạo phiên và tài khoản database thật.",
+    "Production/Staging từ chối khởi động nếu flag này bật. EmailConfirmed không được đặt true chỉ từ mã development.",
+])
+def w24():
+    return AuthShell(Col(title("Nhập mã"),
+        Secondary("Chế độ phát triển: nhập 6 chữ số bất kỳ để đăng nhập với dev@example.com. Không gửi email.", 16),
+        CodeBoxes(), Button("Xác nhận", "primary", full=True, h=48),
+        Muted("Email sẽ được kết nối ở phase sau", 12), Link("Đổi email"), gap=16), min_h=660)

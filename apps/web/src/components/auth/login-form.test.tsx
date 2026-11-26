@@ -20,6 +20,15 @@ describe("LoginForm", () => {
     requestEmailCode.mockReset();
   });
 
+  it("opens the development code screen when the API reports no email delivery", async () => {
+    requestEmailCode.mockResolvedValue({ kind: "sent", resendAfterSeconds: 0, developmentMode: true });
+    renderWithIntl(<LoginForm />);
+    const email = await openEmailStep();
+    fireEvent.change(email, { target: { value: "dev@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Tiếp tục$/u }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(expect.stringContaining("&mode=development")));
+  });
+
   it("shows Google and Facebook as in Figma but disabled, then the email option (W-AUTH-01)", () => {
     renderWithIntl(<LoginForm />);
 
@@ -49,7 +58,7 @@ describe("LoginForm", () => {
 
     expect(input).toHaveFocus();
     expect(input).toHaveAttribute("autocomplete", "email");
-    expect(screen.getByRole("button", { name: "Gửi mã" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tiếp tục" })).toBeInTheDocument();
   });
 
   it("rejects a malformed email without calling the API (AC-02, ERR-AUTH-400-01)", async () => {
@@ -57,7 +66,7 @@ describe("LoginForm", () => {
     const input = await openEmailStep();
 
     fireEvent.change(input, { target: { value: "an@" } });
-    fireEvent.click(screen.getByRole("button", { name: "Gửi mã" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tiếp tục" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Email không đúng định dạng.");
     expect(input).toHaveAttribute("aria-invalid", "true");
@@ -72,7 +81,7 @@ describe("LoginForm", () => {
     const input = await openEmailStep();
 
     fireEvent.change(input, { target: { value: "  An@Example.com " } });
-    fireEvent.click(screen.getByRole("button", { name: "Gửi mã" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tiếp tục" }));
 
     await waitFor(() => expect(push).toHaveBeenCalledTimes(1));
     expect(requestEmailCode).toHaveBeenCalledWith("an@example.com");
@@ -86,9 +95,9 @@ describe("LoginForm", () => {
     const input = await openEmailStep();
     fireEvent.change(input, { target: { value: "an@example.com" } });
 
-    fireEvent.click(screen.getByRole("button", { name: "Gửi mã" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tiếp tục" }));
 
-    expect(await screen.findByRole("button", { name: "Đang gửi mã" })).toHaveAttribute("aria-disabled", "true");
+    expect(await screen.findByRole("button", { name: "Đang tiếp tục" })).toHaveAttribute("aria-disabled", "true");
     expect(input).toBeDisabled();
     await act(async () => finish({ kind: "sent", resendAfterSeconds: 60 }));
   });
@@ -100,10 +109,10 @@ describe("LoginForm", () => {
       renderWithIntl(<LoginForm />);
       const input = await openEmailStep();
       fireEvent.change(input, { target: { value: "an@example.com" } });
-      fireEvent.click(screen.getByRole("button", { name: "Gửi mã" }));
+      fireEvent.click(screen.getByRole("button", { name: "Tiếp tục" }));
 
       expect(await screen.findByRole("alert")).toHaveTextContent("Vui lòng đợi 30 giây trước khi gửi lại.");
-      const waiting = screen.getByRole("button", { name: "Gửi mã (đợi 30 giây)" });
+      const waiting = screen.getByRole("button", { name: "Tiếp tục (đợi 30 giây)" });
       expect(waiting).toHaveAttribute("aria-disabled", "true");
 
       fireEvent.click(waiting);
@@ -115,14 +124,14 @@ describe("LoginForm", () => {
           await vi.advanceTimersByTimeAsync(1000);
         });
       }
-      expect(screen.getByRole("button", { name: "Gửi mã (đợi 27 giây)" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Tiếp tục (đợi 27 giây)" })).toBeInTheDocument();
 
       for (let i = 0; i < 27; i++) {
         await act(async () => {
           await vi.advanceTimersByTimeAsync(1000);
         });
       }
-      expect(screen.getByRole("button", { name: "Gửi mã" })).not.toHaveAttribute("aria-disabled", "true");
+      expect(screen.getByRole("button", { name: "Tiếp tục" })).not.toHaveAttribute("aria-disabled", "true");
       expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
@@ -135,11 +144,11 @@ describe("LoginForm", () => {
     const input = await openEmailStep();
     fireEvent.change(input, { target: { value: "an@example.com" } });
 
-    fireEvent.click(screen.getByRole("button", { name: "Gửi mã" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tiếp tục" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Mất kết nối. Vui lòng thử lại.");
     expect(input).toHaveValue("an@example.com");
-    expect(screen.getByRole("button", { name: "Gửi mã" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Tiếp tục" })).toBeInTheDocument();
   });
 
   it("shows ERR-AUTH-400-05 when the session token cannot be refreshed", async () => {
@@ -148,7 +157,7 @@ describe("LoginForm", () => {
     const input = await openEmailStep();
     fireEvent.change(input, { target: { value: "an@example.com" } });
 
-    fireEvent.click(screen.getByRole("button", { name: "Gửi mã" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tiếp tục" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Phiên làm việc không hợp lệ. Vui lòng tải lại trang.");
   });

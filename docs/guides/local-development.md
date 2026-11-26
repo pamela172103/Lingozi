@@ -24,7 +24,7 @@ Sửa `MSSQL_SA_PASSWORD` và mật khẩu trong `ConnectionStrings__Lingozi` th
 Khởi động SQL Server và Mailpit:
 
 ```bash
-docker compose up -d --wait
+docker compose up -d --wait sqlserver
 ```
 
 Cài dependency frontend:
@@ -162,3 +162,11 @@ SCANDICT_LIVE_E2E=1 pnpm --filter @lingozi/e2e exec playwright test specs/librar
 Bài kiểm tra live mặc định bỏ qua trong CI để không phụ thuộc website ngoài. Test parser/HTTP `ScandictProviderTests` dùng fixture nhỏ theo cấu trúc đã quan sát; test `SuggestionTests` dùng SQL Server thật và provider test.
 
 Giới hạn lịch sử: database hiện chỉ lưu nhãn IPA `dictionary/user`, không lưu tên provider. Nhãn nguồn chính xác xuất hiện khi nhận gợi ý mới; chi tiết các mục đã lưu dùng nhãn từ điển chung để tránh gán nhầm dữ liệu Scandict thành Wiktionary.
+
+## Đăng nhập development không cần Mailpit (2026-11-26)
+
+Development mặc định bật `Auth:AllowAnyDevelopmentCode=true`. Nhập email, bấm **Tiếp tục**, rồi nhập bất kỳ 6 chữ số (ví dụ `999999`) để vào thư viện. Không gửi mail, không cần mở Mailpit. API vẫn lưu user và phiên thật trong SQL Server; email không được đánh dấu đã xác minh chỉ bởi mã này. `scripts/dev.ps1` không khởi động Mailpit mặc định.
+
+Cần SQL Server và `Auth__LoginCodeHmacKey` như cấu hình sẵn. Để thử lại gửi email thật: đặt `Auth__AllowAnyDevelopmentCode=false` rồi cấu hình SMTP/khởi động Mailpit. CI E2E dùng flag false để kiểm tra luồng email hiện có. Không bật flag này ở production/staging: API sẽ từ chối khởi động.
+
+Test development: `DEVELOPMENT_LOGIN_E2E=1 pnpm --filter @lingozi/e2e exec playwright test specs/auth-development.spec.ts --workers=1` với API Development và web đang chạy; không cần Mailpit. Không dùng tài khoản/dữ liệu thật ở môi trường cho nhập mã bất kỳ.

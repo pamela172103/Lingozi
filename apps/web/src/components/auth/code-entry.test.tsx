@@ -40,6 +40,16 @@ describe("fillCells", () => {
 });
 
 describe("CodeEntry (W-AUTH-05 to W-AUTH-08)", () => {
+  it("development accepts six digits without showing email delivery or expiration claims", async () => {
+    verifyEmailCode.mockResolvedValue({ kind: "signed-in", redirectTo: "/library" });
+    renderWithIntl(<CodeEntry email="dev@example.com" initialRemainingSeconds={0} developmentMode />);
+    expect(screen.getByText(/Chế độ phát triển/u)).toHaveTextContent("Không gửi email");
+    expect(screen.queryByText(/Mã có hiệu lực/u)).not.toBeInTheDocument();
+    typeCode("000000");
+    await waitFor(() => expect(verifyEmailCode).toHaveBeenCalledWith("dev@example.com", "000000"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/library"));
+  });
+
   beforeEach(() => {
     push.mockReset();
     verifyEmailCode.mockReset();
@@ -93,7 +103,7 @@ describe("CodeEntry (W-AUTH-05 to W-AUTH-08)", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Mã không đúng. Bạn còn 4 lần thử.");
     expect(screen.getByLabelText("Chữ số 1 trong 6")).toHaveValue("");
-    expect(screen.getByLabelText("Chữ số 1 trong 6")).toHaveFocus();
+    await waitFor(() => expect(screen.getByLabelText("Chữ số 1 trong 6")).toHaveFocus());
     expect(screen.getByRole("button", { name: "Xác nhận" })).toBeInTheDocument();
   });
 

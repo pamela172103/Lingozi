@@ -1,8 +1,8 @@
 # Trạng thái dự án Lingozi
 
-- Cập nhật: 2026-11-12.
+- Cập nhật: 2026-11-26.
 - Giai đoạn: **Vòng 1 — Lưu được kiến thức của riêng mình** (2026-11-08 → 2026-11-21), đang ở bước ② Thiết kế. Vòng 0 xong phần việc. Xem [lộ trình](../product/roadmap.md) §5.
-- Phiên gần nhất: [Tích hợp Scandict và luồng thật đã kiểm chứng](sessions/2026-11-12-02-scandict-live-integration.md).
+- Phiên gần nhất: [Đăng nhập development không Mailpit và hợp nhất main](sessions/2026-11-26-01-development-login-main.md).
 - Đã đọc và gộp 4 commit từ `origin/work` vào `main` theo fast-forward, tới `61514e0`. Bàn giao phiên 05 được lưu cùng commit tài liệu tiếp theo; tra bằng `git log -- docs/project/`.
 
 ## Đã hoàn thành
@@ -129,3 +129,8 @@ Trong phiên cloud trên môi trường "Lingozi": .NET SDK được setup scrip
 - `done`: adapter Scandict qua HTML công khai, tự điền IPA UK, dropdown nghĩa Việt và ví dụ song ngữ, cho phép sửa/lưu. Development đã bật, production mặc định tắt. Nhánh `feat/scandict-suggestions`; chủ dự án đã yêu cầu commit, bàn giao đi cùng commit tích hợp Scandict (tra bằng `git log`).
 - Bằng chứng: 11/11 parser/HTTP, 12/12 integration gợi ý SQL Server, 40/40 test form/dropdown và 2/2 live E2E desktop/mobile đạt; build API/web, lint/typecheck/format, tài liệu/wireframe đạt. Live E2E xác minh lưu và đọc lại từ SQL Server, axe không có lỗi serious/critical.
 - Giới hạn: Scandict chưa có API JSON chi tiết được xác minh; adapter phụ thuộc markup HTML. Tên provider chưa được lưu riêng cùng IPA, nên mục đã lưu dùng nhãn từ điển chung. Full E2E/CI chưa chạy trong phiên này. Xem nhật ký mới nhất để tiếp tục.
+
+## Phiên 2026-11-26 — đăng nhập development
+
+- Development chấp nhận sáu số bất kỳ, không cần Mailpit; email để phase sau. Production/Staging chặn startup nếu bật bypass. Tài khoản/phiên vẫn lưu thật; không giả xác minh email.
+- Bằng chứng: 161/161 API, 131/131 Vitest và 2/2 E2E desktop/mobile đạt; build/lint/format/tài liệu đạt. Chủ dự án yêu cầu đưa toàn bộ nhánh Scandict và thay đổi này vào main; xem lịch sử Git và nhật ký phiên mới nhất.

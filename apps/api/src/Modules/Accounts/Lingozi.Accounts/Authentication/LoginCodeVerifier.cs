@@ -27,7 +27,7 @@ public sealed record LoginCodeVerifyResult(LoginCodeVerifyOutcome Outcome, strin
 /// FR-AUTH-CODE-002: checks the newest usable code of an email, counts wrong attempts (BR-AUTH-002), and on success
 /// marks the code consumed and finds or creates the account (BR-AUTH-003). All steps run in one transaction under the per-email lock.
 /// </summary>
-public sealed class LoginCodeVerifier(AccountsDbContext db, LoginCodeHasher hasher, TimeProvider clock)
+public sealed class LoginCodeVerifier(AccountsDbContext db, LoginCodeHasher hasher, TimeProvider clock, DevelopmentLoginMode development)
 {
     public const int MaxAttempts = 5;
 
@@ -38,6 +38,9 @@ public sealed class LoginCodeVerifier(AccountsDbContext db, LoginCodeHasher hash
             return new LoginCodeVerifyResult(LoginCodeVerifyOutcome.InvalidEmail);
         }
 
+        if (development.Enabled && (code is null || code.Length != 6 || code.Any(c => c is < '0' or > '9')))
+            return new LoginCodeVerifyResult(LoginCodeVerifyOutcome.Mismatch, RemainingAttempts: MaxAttempts);
+
         var strategy = db.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async ct =>
         {
@@ -46,6 +49,14 @@ public sealed class LoginCodeVerifier(AccountsDbContext db, LoginCodeHasher hash
             await EmailLock.AcquireAsync(db, normalized, ct);
 
             var now = clock.GetUtcNow().UtcDateTime;
+            if (development.Enabled)
+            {
+                var developmentUser = await FindOrCreateUserAsync(normalized, now, confirmed: false, ct);
+                await db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
+                return new LoginCodeVerifyResult(LoginCodeVerifyOutcome.Succeeded, normalized, developmentUser.Id);
+            }
+
             // Codes of this email from the last hour (rate limits allow at most 5 per hour, BR-AUTH-009).
             var recent = await db.EmailLoginCodes
                 .Where(c => c.Email == normalized && c.CreatedAt > now.AddHours(-1))
@@ -70,19 +81,7 @@ public sealed class LoginCodeVerifier(AccountsDbContext db, LoginCodeHasher hash
             if (code is not null && hasher.Verify(normalized, code, active.CodeHmac))
             {
                 active.ConsumedAt = now;
-                var user = await db.Users.FirstOrDefaultAsync(u => u.NormalizedEmail == normalized, ct);
-                if (user is null)
-                {
-                    user = new User
-                    {
-                        Email = normalized,
-                        NormalizedEmail = normalized,
-                        EmailConfirmed = true,
-                        SecurityStamp = Guid.NewGuid().ToString("N"),
-                        CreatedAt = now,
-                    };
-                    db.Users.Add(user);
-                }
+                var user = await FindOrCreateUserAsync(normalized, now, confirmed: true, ct);
 
                 await db.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
@@ -102,5 +101,24 @@ public sealed class LoginCodeVerifier(AccountsDbContext db, LoginCodeHasher hash
             await transaction.CommitAsync(ct);
             return new LoginCodeVerifyResult(LoginCodeVerifyOutcome.Mismatch, RemainingAttempts: MaxAttempts - active.Attempts);
         }, cancellationToken);
+    }
+
+    private async Task<User> FindOrCreateUserAsync(string normalized, DateTime now, bool confirmed, CancellationToken ct)
+    {
+        var user = await db.Users.FirstOrDefaultAsync(u => u.NormalizedEmail == normalized, ct);
+        if (user is null)
+        {
+            user = new User
+            {
+                Email = normalized,
+                NormalizedEmail = normalized,
+                EmailConfirmed = confirmed,
+                SecurityStamp = Guid.NewGuid().ToString("N"),
+                CreatedAt = now,
+            };
+            db.Users.Add(user);
+        }
+        else if (confirmed) user.EmailConfirmed = true;
+        return user;
     }
 }

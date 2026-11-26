@@ -299,3 +299,11 @@ Lỗi sai mã:
 | --- | --- | --- |
 | 0.3 | 2026-11-09 | Tách từ `srs.md` và `design/` thành file riêng cho story; thêm FR chi tiết, sequence, state, bảng AC → FR/BR/ERR/TC. |
 | 0.4 | 2026-11-10 | Thêm ảnh Figma W-AUTH-06 đến 08 và khác biệt đã biết; ghi nhận triển khai; quyết định: mã đã thay thế hoặc đã dùng trả 400-03, không tính là lần sai. |
+
+## Chế độ development tạm thời (yêu cầu 2026-11-26)
+
+![Nhập mã tự do ở Development](../wireframes/W-AUTH-24.svg)
+
+Với `Auth:AllowAnyDevelopmentCode=true` và host `Development`, mọi chuỗi đúng 6 chữ số ASCII đều được chấp nhận. Không tạo code hoặc email outbox; worker SMTP không chạy, không cần Mailpit. Vẫn kiểm tra email hợp lệ, antiforgery, rate limit theo IP, khóa theo email và tạo/lưu user/cookie phiên thật. Không coi email là đã xác minh từ mã development. UI ghi rõ không gửi email, không hiển thị đồng hồ hết hạn. Query `mode=development` chỉ điều khiển mô tả UI; quyền xác thực do backend quyết định.
+
+Ngoài Development, bật flag này làm startup thất bại. Khi flag tắt, luồng mã thật và test hiện có vẫn áp dụng; tích hợp email để phase sau. Đây là ngoại lệ phát triển được chủ dự án yêu cầu, không đổi xác thực production.

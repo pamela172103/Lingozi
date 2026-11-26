@@ -15,7 +15,7 @@ async function signIn(page: Page) {
   await page.goto("/auth/login");
   await page.getByRole("button", { name: "Tiếp tục với email" }).click();
   await page.getByLabel(/Email/u).fill(email);
-  await page.getByRole("button", { name: "Gửi mã" }).click();
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
   await expect(page).toHaveURL(/\/auth\/code\?email=/u);
   const code = await codeFromMailpit(email);
   const cells = page

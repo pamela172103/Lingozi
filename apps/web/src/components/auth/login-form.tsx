@@ -70,7 +70,9 @@ export function LoginForm() {
 
     switch (result.kind) {
       case "sent":
-        router.push(`/auth/code?email=${encodeURIComponent(normalized)}&sent=${Math.floor(Date.now() / 1000)}`);
+        router.push(
+          `/auth/code?email=${encodeURIComponent(normalized)}&sent=${Math.floor(Date.now() / 1000)}${result.developmentMode ? "&mode=development" : ""}`,
+        );
         return;
       case "rate-limited":
         setWaitSeconds(result.retryAfterSeconds);

@@ -8,6 +8,8 @@ public sealed class AuthOptions
     public const string SectionName = "Auth";
     public const int MinimumKeyBytes = 32;
 
+    public bool AllowAnyDevelopmentCode { get; set; }
+
     /// <summary>Base64 key (at least 32 bytes) for the HMAC-SHA256 of login codes (BR-AUTH-001).</summary>
     [Required]
     public string LoginCodeHmacKey { get; set; } = string.Empty;

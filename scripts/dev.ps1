@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-  Starts the whole local stack in one window: SQL Server and Mailpit (Docker), the API and the web app.
+  Starts the whole local stack in one window: SQL Server (Docker), the API and the web app.
 .DESCRIPTION
-  Local development only (ADR 0002, ADR 0005). Reads .env from the repository root, starts SQL Server and Mailpit if they are not running (Docker or native),
+  Local development only (ADR 0002, ADR 0005). Reads .env from the repository root, starts SQL Server (Mailpit is optional when real email codes are enabled) (Docker or native),
   starts the API and the web app in the background (logs in logs\), waits until both answer, then prints the links.
   Stop everything with scripts\stop-dev.ps1.
 .EXAMPLE
@@ -45,7 +45,7 @@ if (-not (Test-Port 1433)) {
   }
 }
 
-if (-not (Test-Port 8025)) {
+if ($env:Auth__AllowAnyDevelopmentCode -eq "false" -and -not (Test-Port 8025)) {
   if ($hasDocker) {
     docker compose up -d mailpit
     if ($LASTEXITCODE -eq 0) { $startedContainers += 'mailpit' }
@@ -89,7 +89,11 @@ $webOk = Wait-Http 'http://localhost:3000/auth/login' 180
 Write-Host ''
 if ($apiOk) { Write-Host '  API     http://localhost:5080  (log: logs\api.log)' -ForegroundColor Green } else { Write-Host '  API chua san sang. Xem logs\api.err.log' -ForegroundColor Red }
 if ($webOk) { Write-Host '  Web     http://localhost:3000  (log: logs\web.log)' -ForegroundColor Green } else { Write-Host '  Web chua san sang. Xem logs\web.err.log' -ForegroundColor Red }
-if (Test-Port 8025) { Write-Host '  Mailpit http://localhost:8025  (ma dang nhap nam o day)' -ForegroundColor Green } else { Write-Host '  Mailpit chua chay: khong nhan duoc ma dang nhap' -ForegroundColor Yellow }
+if ($env:Auth__AllowAnyDevelopmentCode -ne "false") {
+  Write-Host '  Development login: enter any 6 digits. No email or Mailpit needed.' -ForegroundColor Yellow
+} elseif (Test-Port 8025) {
+  Write-Host '  Mailpit http://localhost:8025' -ForegroundColor Green
+}
 Write-Host ''
 Write-Host '  Dung toan bo: powershell -ExecutionPolicy Bypass -File scripts\stop-dev.ps1'
 if ($webOk) { Start-Process 'http://localhost:3000/library' }

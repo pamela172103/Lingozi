@@ -1,7 +1,7 @@
 /** Browser calls to the auth API. Same origin only: Next.js proxies /api/* to ASP.NET Core (ADR 0001). */
 
 export type RequestCodeResult =
-  | { kind: "sent"; resendAfterSeconds: number }
+  | { kind: "sent"; resendAfterSeconds: number; developmentMode?: boolean }
   | { kind: "invalid-email" }
   | { kind: "rate-limited"; retryAfterSeconds: number }
   | { kind: "session-error" }
@@ -50,8 +50,12 @@ export async function requestEmailCode(email: string): Promise<RequestCodeResult
 
       const response = await post("/api/auth/email-code/request", { email }, token);
       if (response.status === 202) {
-        const data = (await response.json()) as { resendAfterSeconds?: number };
-        return { kind: "sent", resendAfterSeconds: data.resendAfterSeconds ?? DEFAULT_RETRY_AFTER_SECONDS };
+        const data = (await response.json()) as { resendAfterSeconds?: number; status?: string };
+        return {
+          kind: "sent",
+          resendAfterSeconds: data.resendAfterSeconds ?? DEFAULT_RETRY_AFTER_SECONDS,
+          ...(data.status === "development-code" ? { developmentMode: true } : {}),
+        };
       }
       if (response.status === 429) {
         const seconds = Number.parseInt(response.headers.get("Retry-After") ?? "", 10);

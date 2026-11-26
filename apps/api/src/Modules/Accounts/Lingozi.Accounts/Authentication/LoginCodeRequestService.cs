@@ -26,7 +26,7 @@ public sealed record LoginCodeRequestResult(LoginCodeRequestOutcome Outcome, int
 /// Gives the same result whether or not the email has an account (BR-AUTH-007).
 /// </summary>
 public sealed class LoginCodeRequestService(
-    AccountsDbContext db, LoginCodeHasher hasher, EmailOutboxPayload payloads, TimeProvider clock)
+    AccountsDbContext db, LoginCodeHasher hasher, EmailOutboxPayload payloads, TimeProvider clock, DevelopmentLoginMode development)
 {
     public const int CodeValidityMinutes = 10;
     public const int MaxCodesPerHour = 5;
@@ -38,6 +38,8 @@ public sealed class LoginCodeRequestService(
         {
             return new LoginCodeRequestResult(LoginCodeRequestOutcome.InvalidEmail);
         }
+
+        if (development.Enabled) return new LoginCodeRequestResult(LoginCodeRequestOutcome.Accepted);
 
         var strategy = db.Database.CreateExecutionStrategy();
         return await strategy.ExecuteAsync(async ct =>

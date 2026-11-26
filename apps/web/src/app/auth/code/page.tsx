@@ -14,8 +14,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export const dynamic = "force-dynamic";
 
-export default async function CodePage({ searchParams }: { searchParams: Promise<{ email?: string; sent?: string }> }) {
-  const { email, sent } = await searchParams;
+export default async function CodePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ email?: string; sent?: string; mode?: string }>;
+}) {
+  const { email, sent, mode } = await searchParams;
   // Without a valid email there is no code to enter: go back to the start (SRS routes table).
   if (!email || !isValidEmail(email)) redirect("/auth/login");
 
@@ -23,7 +27,11 @@ export default async function CodePage({ searchParams }: { searchParams: Promise
 
   return (
     <AuthShell>
-      <CodeEntry email={normalizeEmail(email)} initialRemainingSeconds={remaining} />
+      <CodeEntry
+        email={normalizeEmail(email)}
+        initialRemainingSeconds={remaining}
+        developmentMode={mode === "development"}
+      />
     </AuthShell>
   );
 }

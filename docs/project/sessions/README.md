@@ -45,3 +45,5 @@ Thêm liên kết nhật ký mới vào danh sách này sau mỗi phiên.
 - [2026-11-12 · 01 · Dropdown nghĩa/ví dụ và chuẩn bị Scandict](2026-11-12-01-scandict-suggestions.md).
 
 - [2026-11-12 · 02 · Tích hợp Scandict và xác minh luồng thật](2026-11-12-02-scandict-live-integration.md).
+
+- [2026-11-26 · 01 · Đăng nhập development không Mailpit và hợp nhất main](2026-11-26-01-development-login-main.md).

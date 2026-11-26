@@ -23,7 +23,7 @@ test("AC-01: a new email gets a 6-digit code and the code screen opens (TC-AUTH-
   await expect(input).toBeFocused();
 
   await input.fill(email);
-  await page.getByRole("button", { name: "Gửi mã" }).click();
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
 
   await expect(page).toHaveURL(/\/auth\/code\?email=/u);
   await expect(
@@ -47,7 +47,7 @@ test("AC-02: a malformed email shows the error and sends nothing (TC-AUTH-002)",
   const input = await openEmailStep(page);
 
   await input.fill("an@");
-  await page.getByRole("button", { name: "Gửi mã" }).click();
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
 
   await expect(page.getByText("Email không đúng định dạng.")).toBeVisible();
   await expect(input).toHaveAttribute("aria-invalid", "true");
@@ -60,19 +60,19 @@ test("AC-03: asking again within a minute shows the wait and no second mail (TC-
   const email = uniqueEmail();
   let input = await openEmailStep(page);
   await input.fill(email);
-  await page.getByRole("button", { name: "Gửi mã" }).click();
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
   await expect(page).toHaveURL(/\/auth\/code/u);
   await codeFromMailpit(email);
 
   input = await openEmailStep(page);
   await input.fill(email);
-  await page.getByRole("button", { name: "Gửi mã" }).click();
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
 
   await expect(
     page.getByText(/Vui lòng đợi \d+ giây trước khi gửi lại\./u),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /Gửi mã \(đợi \d+ giây\)/u }),
+    page.getByRole("button", { name: /Tiếp tục \(đợi \d+ giây\)/u }),
   ).toHaveAttribute("aria-disabled", "true");
   await expect(page).toHaveURL(/\/auth\/login$/u);
 
@@ -99,7 +99,7 @@ for (const [name, path, prepare] of [
     async (page: Page) => {
       const input = await openEmailStep(page);
       await input.fill("an@");
-      await page.getByRole("button", { name: "Gửi mã" }).click();
+      await page.getByRole("button", { name: "Tiếp tục" }).click();
       await expect(page.getByText("Email không đúng định dạng.")).toBeVisible();
     },
   ],

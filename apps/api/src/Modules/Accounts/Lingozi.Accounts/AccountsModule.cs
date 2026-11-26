@@ -30,9 +30,12 @@ public static class AccountsModule
             .PersistKeysToDbContext<AccountsDbContext>();
 
         services.AddOptions<AuthOptions>().Bind(configuration.GetSection(AuthOptions.SectionName))
+            .Validate<IHostEnvironment>((o, environment) => !o.AllowAnyDevelopmentCode || environment.IsDevelopment(),
+                "Auth:AllowAnyDevelopmentCode is only allowed in Development.")
             .ValidateDataAnnotations().Validate(o => TryKey(o), "Auth:LoginCodeHmacKey must be base64 of at least 32 bytes.").ValidateOnStart();
         services.AddOptions<EmailOptions>().Bind(configuration.GetSection(EmailOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
 
+        services.AddSingleton<DevelopmentLoginMode>();
         services.AddSingleton<LoginCodeHasher>();
         services.AddSingleton<EmailOutboxPayload>();
         services.AddScoped<LoginCodeRequestService>();

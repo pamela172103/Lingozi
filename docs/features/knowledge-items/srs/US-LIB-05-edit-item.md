@@ -1,0 +1,236 @@
+# SRS US-LIB-05 — Sửa từ vựng hoặc ngữ pháp
+
+- Tính năng: FEAT-02 Mục kiến thức (`knowledge-items`).
+- User story: [US-LIB-05](../requirements/user-stories.md#us-lib-05--sửa-từ-vựng-hoặc-ngữ-pháp).
+- Phiên bản 0.5 (2026-11-11). Trạng thái: **chờ duyệt**.
+- Tài liệu chung: [README.md](README.md) (danh mục FR, BR, ERR, NFR, quy ước API, ngữ cảnh).
+- Test case: [testing/test-cases.md](../testing/test-cases.md).
+- Skill OpenBA áp dụng: `srs` (FR, BR, ERR, NFR), `user-flow`, `sequence`, wireframe SVG (`tools/wireframes/`), `api-design`, `ac`.
+
+## 1. Giới thiệu
+
+Là người tự học, tôi muốn bổ sung hoặc sửa từ vựng hoặc ngữ pháp đã lưu khi hiểu thêm về nó. Form sửa có cùng các ô, cùng thứ tự với form thêm của thư viện đó, và không cho đổi sang loại khác.
+
+**Trong phạm vi:**
+
+- Form sửa dùng lại form của US-LIB-01.
+- Phát hiện xung đột khi sửa ở hai nơi (khóa lạc quan bằng `version`).
+- Cảnh báo khi rời trang chưa lưu.
+
+**Ngoài phạm vi:**
+
+- Lịch sử phiên bản của mục.
+
+## 2. Yêu cầu áp dụng
+
+### 2.1 Yêu cầu chức năng (FR)
+
+**`FR-LIB-ITEM-005` — Sửa mục và ví dụ, kiểm tra xung đột**
+
+- Input: `id`, nội dung như tạo, `version`.
+- Xử lý: Thay toàn bộ nội dung mục và danh sách ví dụ bằng dữ liệu gửi lên (PUT). `version` phải khớp `RowVersion` hiện tại (BR-LIB-007); không khớp thì trả 409 kèm bản mới nhất, không ghi.
+- Output: `200` chi tiết với `version` mới; `404`, `409`, hoặc `400`.
+
+### 2.2 Quy tắc nghiệp vụ (BR)
+
+Phát biểu theo dạng KHI, THÌ, NGOẠI LỆ (`rules/02`). Nội dung chính thức nằm ở [README.md](README.md); bảng dưới là bản sao các quy tắc áp dụng cho story này.
+
+| Mã BR | Quy tắc | KHI | THÌ | NGOẠI LỆ |
+| --- | --- | --- | --- | --- |
+| `BR-LIB-001` | Trường bắt buộc và độ dài | Tạo hoặc sửa | Sau khi trim: `term` 1–1000 ký tự và bắt buộc với mọi loại; `meaning` bắt buộc với `word` (1–2000); với `grammar` không bắt buộc (rỗng sau trim thì null, có thì 1–2000); `formula` bắt buộc với `grammar` (1–1000), null với `word`; `note` ≤ 4000; mỗi ví dụ `text` 1–1000, `translation` ≤ 1000 ký tự; chuỗi tùy chọn rỗng sau trim được lưu là null | — |
+| `BR-LIB-002` | Loại nội dung | Tạo hoặc sửa | `kind` là **bắt buộc**, không có mặc định, và thuộc danh mục mở trong Vòng 1: `word` (Từ vựng) và `grammar` (Ngữ pháp). Loại do thư viện đang mở quyết định (BR-LIB-017), không có bước chọn loại. Database lưu `Kind` = 1 và 5 (ERD, CHECK `Kind IN (1, 5)`). Các loại khác (cụm từ, thành ngữ…) đã có mã dự phòng nhưng **chưa mở**; mở thêm cần đổi đặc tả và migration. **Không đổi loại khi sửa**: `kind` trong PUT phải bằng `kind` của mục, khác thì ERR-LIB-400-01 ở trường `kind` (muốn đổi loại thì tạo mục mới ở thư viện kia) | — |
+| `BR-LIB-003` | Chuẩn hóa và mục tương tự | Tạo, sửa, kiểm tra trùng | `NormalizedTerm` = `term` chuyển chữ thường (culture-invariant), trim, gộp mọi chuỗi khoảng trắng thành một dấu cách. Hai mục là "tương tự" khi cùng `kind`, `NormalizedTerm` bằng nhau và cùng chủ sở hữu (từ vựng chỉ so với từ vựng, ngữ pháp chỉ so với ngữ pháp). Chỉ **gợi ý**, không chặn và không tự gộp (tổng quan §4.1) | — |
+| `BR-LIB-004` | Số ví dụ | Tạo hoặc sửa | Tối đa 20 ví dụ mỗi mục | — |
+| `BR-LIB-006` | Chủ sở hữu | Mọi thao tác | `UserId` lấy từ phiên đăng nhập. Mục không thuộc người dùng thì xử lý như không tồn tại (404). Bỏ qua `userId` trong body | — |
+| `BR-LIB-007` | Xung đột khi sửa | Sửa | `version` gửi lên phải khớp `RowVersion` hiện tại; không khớp thì trả 409, không ghi | — |
+| `BR-LIB-017` | Hai thư viện tách nhau | Mở, liệt kê, tạo, xem, sửa, xóa, gợi ý | Từ vựng (`/library/vocabulary`, `kind` = `word`) và Ngữ pháp (`/library/grammar`, `kind` = `grammar`) là hai mục riêng trong menu. Danh sách, form, gợi ý mục tương tự và gợi ý nghĩa chỉ dùng mục cùng loại. Mục mở bằng route của thư viện kia thì web hiện "Không tìm thấy" như ERR-LIB-404-01. Giới hạn 10.000 mục (BR-LIB-005) tính chung cả hai thư viện | — |
+
+### 2.3 Ma trận lỗi (ERR)
+
+Theo `rules/03` và `rules/11`. Nội dung chính thức nằm ở [README.md](README.md); bảng dưới là bản sao các lỗi áp dụng cho story này.
+
+| Mã ERR | HTTP | Điều kiện phát sinh | Khóa i18n | Thông báo người dùng | Mức độ | Hành động trên giao diện | Ghi log (không ghi nội dung người dùng) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `ERR-LIB-400-01` | 400 | Thiếu trường bắt buộc, vượt độ dài, `kind` ngoài danh mục, `page` hoặc `pageSize` không hợp lệ | `library.error.400-01` | "Vui lòng kiểm tra lại thông tin đã nhập." kèm lỗi theo từng ô | Medium | Lỗi dưới ô; focus ô lỗi đầu tiên | Validation failed: tên trường |
+| `ERR-LIB-404-01` | 404 | Mục không tồn tại, không thuộc người dùng, hoặc `id` sai định dạng | `library.error.404-01` | "Không tìm thấy mục này." | Medium | Màn hình "Không tìm thấy", nút "Về thư viện" (thư viện đang mở) | Item not found for user: itemId |
+| `ERR-LIB-409-01` | 409 | `version` không khớp `RowVersion` khi sửa | `library.error.409-01` | "Mục này vừa được sửa ở nơi khác." | High | Giữ nội dung đang nhập; nút "Tải bản mới nhất" | Concurrency conflict: itemId |
+
+### 2.4 Yêu cầu phi chức năng (NFR)
+
+- `NFR-PRIV-001`: Integration test truy cập chéo cho mọi endpoint (US-LIB-07); truy cập tài nguyên người khác trả 404.
+- `NFR-A11Y-001`: Form có nhãn hiển thị; thêm và xóa ví dụ bằng bàn phím; xóa ví dụ thì focus chuyển sang ví dụ kế bên; dialog giữ focus bên trong; gợi ý cập nhật có `aria-live="polite"`.
+- `NFR-UX-001`: Form thêm và sửa là một cột rộng tối đa 720 px, các ô xếp từ trên xuống đúng thứ tự trường của thư viện (Từ vựng: Từ, Phiên âm, Nghĩa, Loại từ, Ví dụ, Ghi chú; Ngữ pháp: Tên cấu trúc, Công thức, Ý nghĩa, Ví dụ, Ghi chú); nút Hủy và Lưu ở cuối form; không cuộn ngang. Danh sách là lưới thẻ 2 cột ở ≥ 1280 px, 1 cột ở < 1024 px.
+
+## 3. Luồng
+
+### 3.1 User flow
+
+_Skill `user-flow`: màn hình và chuyển đổi, kèm các trạng thái giao diện._
+
+```mermaid
+flowchart TD
+    A[Mở /library/vocabulary/id/edit hoặc /library/grammar/id/edit] --> B[GET chi tiết, nhận version]
+    B --> C[Sửa nội dung và ví dụ]
+    C --> D[Bấm Lưu thay đổi]
+    D --> E[PUT kèm version]
+    E --> F{Kết quả}
+    F -- 200 --> G[Về chi tiết + Đã lưu thay đổi]
+    F -- 409 --> H[ERR-LIB-409-01: giữ nội dung đang nhập<br/>nút Tải bản mới nhất]
+    F -- 404 --> I[Không tìm thấy mục này]
+    F -- 400 --> J[Lỗi dưới ô] --> C
+    C --> K[Rời trang khi có thay đổi chưa lưu] --> L[Hộp thoại xác nhận của trình duyệt]
+```
+
+| Trạng thái | Hiển thị |
+| --- | --- |
+| Bình thường | Form đã điền sẵn dữ liệu hiện tại. |
+| Đang tải | `Skeleton` lúc tải; nút "Lưu thay đổi" có spinner khi lưu. |
+| Trống | Không áp dụng. |
+| Lỗi | 409-01 giữ nội dung và nút "Tải bản mới nhất"; 404-01 "Không tìm thấy mục này"; 400-01 dưới ô. |
+| Mất kết nối | Không hỗ trợ ngoại tuyến. Hiện "Mất kết nối" và nút "Thử lại"; không mất dữ liệu đã nhập. |
+
+### 3.2 Sequence
+
+_Skill `sequence`: tương tác giữa các thành phần; nhánh lỗi ghi mã `ERR-xxx`._
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Người dùng
+    participant W as Web
+    participant A as API (Library)
+    participant DB as SQL Server
+    U->>W: Mở /library/vocabulary/{id}/edit hoặc /library/grammar/{id}/edit
+    W->>A: GET /api/library/items/{id}
+    A->>DB: SELECT ... WHERE Id=@id AND UserId=@currentUser
+    A-->>W: 200 Detail (version=V1)
+    U->>W: Sửa, bấm Lưu thay đổi
+    W->>A: PUT /api/library/items/{id} { ..., version: V1 }
+    A->>DB: UPDATE ... WHERE Id=@id AND UserId=@u AND RowVersion=V1, thay ví dụ (một transaction)
+    alt 0 dòng bị ảnh hưởng, nhưng mục vẫn tồn tại
+        A-->>W: 409 ERR-LIB-409-01 + current (version=V2)
+        W-->>U: Giữ form, nút 'Tải bản mới nhất'
+    else Mục không tồn tại hoặc không thuộc người dùng
+        A-->>W: 404 ERR-LIB-404-01
+    else Thành công
+        A-->>W: 200 Detail (version=V2)
+        W-->>U: Chi tiết của thư viện + 'Đã lưu thay đổi'
+    end
+```
+
+## 4. Acceptance criteria
+
+_Skill `ac`. Văn bản Gherkin trùng với [user story](../requirements/user-stories.md) (nguồn chính thức); sửa ở đó rồi cập nhật lại đây. Script `tools/feature-docs/check_feature_docs.py` kiểm tra hai bản khớp nhau._
+
+```gherkin
+Scenario: AC-01 Sửa thành công
+  When tôi sửa nghĩa, thêm một ví dụ, xóa một ví dụ cũ và bấm "Lưu thay đổi"
+  Then mục được cập nhật, ngày sửa đổi theo, và tôi thấy "Đã lưu thay đổi"
+
+Scenario: AC-02 Xung đột do sửa ở hai nơi
+  Given tôi mở form sửa mục ở hai tab
+  And tab 1 đã lưu thay đổi
+  When tab 2 bấm "Lưu thay đổi"
+  Then tab 2 không ghi đè, và thấy "Mục này vừa được sửa ở nơi khác" (ERR-LIB-409-01)
+  And có lựa chọn "Tải bản mới nhất", nội dung đang nhập ở tab 2 được giữ để tự chép lại
+
+Scenario: AC-03 Rời trang khi chưa lưu
+  Given tôi đã thay đổi form
+  When tôi rời trang
+  Then trình duyệt hỏi xác nhận trước khi rời
+
+Scenario: AC-04 Sửa mục của người khác
+  When có request sửa mục của người khác
+  Then API trả 404 ERR-LIB-404-01, dữ liệu không đổi
+```
+
+| AC | Nội dung | FR | BR | ERR | Wireframe | Test case |
+| --- | --- | --- | --- | --- | --- | --- |
+| AC-01 | Sửa thành công | `FR-LIB-ITEM-005` | `BR-LIB-001`, `BR-LIB-004` | — | W-LIB-21, W-LIB-22, W-LIB-16, W-LIB-17 | TC-LIB-019 |
+| AC-02 | Xung đột do sửa ở hai nơi | `FR-LIB-ITEM-005` | `BR-LIB-007` | `ERR-LIB-409-01` | W-LIB-23 | TC-LIB-020 |
+| AC-03 | Rời trang khi chưa lưu | `FR-LIB-ITEM-005` | — | — | W-LIB-21, W-LIB-22 | TC-LIB-021 |
+| AC-04 | Sửa mục của người khác | `FR-LIB-ITEM-005` | `BR-LIB-006` | `ERR-LIB-404-01` | W-LIB-19 | TC-LIB-022 |
+
+## 5. Wireframe
+
+_Wireframe mức thấp (khung xám, đúng bố cục màn hình thật) vẽ bằng script `tools/wireframes/` và lưu ở [wireframes/](../wireframes/); sửa script rồi chạy `python3 tools/wireframes/build.py` và `python3 tools/wireframes/sync_docs.py`, không sửa tay file SVG. Quy tắc: vẽ đủ mọi màn hình, hộp thoại và trạng thái mà AC của story nhắc tới._
+
+### W-LIB-21 — Sửa từ vựng: form mặc định (`/library/vocabulary/{id}/edit`)
+
+![W-LIB-21 Sửa từ vựng: form mặc định](../wireframes/W-LIB-21.svg)
+
+- Điền sẵn dữ liệu hiện tại; thứ tự trường giống form thêm. Thêm và xóa ví dụ bằng bàn phím; xóa ví dụ thì focus sang ví dụ kế bên.
+- Có thay đổi chưa lưu mà rời trang thì trình duyệt hiện hộp thoại xác nhận của chính nó (`beforeunload`).
+- Đang lưu: nút "Lưu thay đổi" có spinner. Các quy tắc bắt buộc giống form thêm (Từ, Nghĩa).
+
+### W-LIB-22 — Sửa ngữ pháp: form mặc định (`/library/grammar/{id}/edit`)
+
+![W-LIB-22 Sửa ngữ pháp: form mặc định](../wireframes/W-LIB-22.svg)
+
+- Điền sẵn dữ liệu hiện tại; thứ tự trường giống form thêm ngữ pháp. Bắt buộc: Tên cấu trúc và Công thức.
+- Có thay đổi chưa lưu mà rời trang thì trình duyệt hỏi xác nhận trước khi rời.
+
+### W-LIB-23 — Sửa: xung đột khi sửa ở hai nơi (ERR-LIB-409-01)
+
+![W-LIB-23 Sửa: xung đột khi sửa ở hai nơi](../wireframes/W-LIB-23.svg)
+
+- Không ghi đè; nội dung đang nhập được giữ lại ở panel bên phải để người dùng tự chép lại.
+- "Tải bản mới nhất" thay form bằng bản mới nhất từ máy chủ. Áp dụng giống nhau cho từ vựng và ngữ pháp.
+
+### W-LIB-16 — Chi tiết từ vựng: đầy đủ (`/library/vocabulary/{id}`)
+
+![W-LIB-16 Chi tiết từ vựng: đầy đủ](../wireframes/W-LIB-16.svg)
+
+- Từ cỡ `text.term`; hàng thông tin: loại từ (nếu có), phiên âm (nếu có, kèm nguồn khi do hệ thống điền). Các khối: Nghĩa, Ví dụ theo thứ tự, Ghi chú; ngày tạo và ngày sửa ở cuối.
+- Nút "Xóa" kiểu viền, có icon cảnh báo, không dùng nền đặc giống nút chính.
+- Toast "Đã lưu" (`role="status"`) chỉ hiện ngay sau khi lưu; sau khi sửa thì toast là "Đã lưu thay đổi".
+
+### W-LIB-17 — Chi tiết ngữ pháp: đầy đủ (`/library/grammar/{id}`)
+
+![W-LIB-17 Chi tiết ngữ pháp: đầy đủ](../wireframes/W-LIB-17.svg)
+
+- Tên cấu trúc cỡ `text.term`; các khối: Công thức (khối mã), Ý nghĩa (nếu có), Ví dụ, Ghi chú; không có phiên âm và loại từ.
+- Nút "Sửa" mở `/library/grammar/{id}/edit`; "Xóa" như thư viện Từ vựng.
+
+### W-LIB-19 — Chi tiết: không tìm thấy (ERR-LIB-404-01)
+
+![W-LIB-19 Chi tiết: không tìm thấy](../wireframes/W-LIB-19.svg)
+
+- Cùng một màn hình cho mục không tồn tại, mục của người khác và mục thuộc thư viện khác loại (ví dụ mở ngữ pháp ở `/library/vocabulary/{id}`); không để lộ sự tồn tại.
+- Nút về đúng thư viện đang mở ("Về Từ vựng" hoặc "Về Ngữ pháp"). Body lỗi giống hệt giữa các trường hợp.
+
+## 6. API
+
+_Skill `api-design`; lỗi theo Problem Details (RFC 9457) như ADR 0002. Quy ước chung ở [README.md](README.md)._
+
+| Method và path | Body | Thành công | Lỗi |
+| --- | --- | --- | --- |
+| `GET /api/library/items/{id}` | — | `200 Detail` | 404-01 |
+| `PUT /api/library/items/{id}` | `Input` + `version` (bắt buộc) | `200 Detail` (có `version` mới) | 400-01, 400-02, 404-01, 409-01 kèm `current: Detail` |
+
+```http
+PUT /api/library/items/{id}
+Content-Type: application/json
+X-XSRF-TOKEN: <token>
+
+{ "version": "AAAAAAAAB9E=", "kind": "word", "term": "give up", "meaning": "từ bỏ", "examples": [] }
+```
+
+Thành công: `200` chi tiết với `version` mới. Xung đột: `409 ERR-LIB-409-01` kèm trường `current` là chi tiết mới nhất.
+
+## 7. Truy vết test case
+
+| TC | Loại | Bước chính | Kết quả mong đợi |
+| --- | --- | --- | --- |
+| `TC-LIB-019` | INT + E2E | PUT sửa nghĩa, thêm và xóa ví dụ | 200; `version` mới; `UpdatedAt` tăng; ví dụ đúng như gửi lên |
+| `TC-LIB-020` | INT + E2E | Hai PUT cùng `version` | Lần sau trả 409-01 kèm `current`; dữ liệu bằng kết quả lần đầu; UI giữ nội dung đang nhập |
+| `TC-LIB-021` | E2E | Sửa form rồi điều hướng đi | Có hộp thoại `beforeunload` |
+| `TC-LIB-022` | INT | A gọi PUT và DELETE trên mục của B | 404-01; dữ liệu của B không đổi |
+
+## 8. Lịch sử sửa đổi
+
+| Phiên bản | Ngày | Thay đổi |
+| --- | --- | --- |
+| 0.3 | 2026-11-09 | Tách từ `srs.md` và `design/` thành file riêng cho story; thêm FR chi tiết, sequence, state, bảng AC → FR/BR/ERR/TC. |
+| 0.4 | 2026-11-11 | Theo quyết định của chủ dự án (2026-11-11): bỏ "Nguồn" khỏi chi tiết và form sửa; thêm loại từ, công thức, ý nghĩa theo loại; gợi ý nghĩa vẫn có; sửa nhãn "Nghĩa" thành bắt buộc khi là từ vựng. |
+| 0.5 | 2026-11-11 | Form sửa riêng theo thư viện, không đổi loại (BR-LIB-002); thay wireframe ASCII bằng SVG (W-LIB-21 → 23). |

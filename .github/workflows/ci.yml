@@ -78,6 +78,11 @@ jobs:
           dotnet ef migrations has-pending-model-changes --no-build
           --project src/Modules/Library/Lingozi.Library --startup-project src/Modules/Library/Lingozi.Library
           --context LibraryDbContext
+      - name: No Practice model changes without a migration
+        run: >-
+          dotnet ef migrations has-pending-model-changes --no-build
+          --project src/Modules/Practice/Lingozi.Practice --startup-project src/Modules/Practice/Lingozi.Practice
+          --context PracticeDbContext
       - name: Integration tests (Testcontainers SQL Server 2025)
         run: dotnet test --no-build
 

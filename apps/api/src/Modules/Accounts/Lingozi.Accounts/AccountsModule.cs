@@ -1,6 +1,7 @@
 using Lingozi.Accounts.Authentication;
 using Lingozi.Accounts.Email;
 using Lingozi.Accounts.Persistence;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -13,21 +14,28 @@ public static class AccountsModule
 {
     /// <summary>Registers the Accounts module persistence and the persistent Data Protection key ring (ADR 0006).</summary>
     public static IServiceCollection AddAccountsModule(
-        this IServiceCollection services, string connectionString, IConfiguration configuration)
+        this IServiceCollection services, string? connectionString, IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
-        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
 
-        services.AddDbContext<AccountsDbContext>(options =>
-            options.UseSqlServer(connectionString, sql =>
+        var protection = services.AddDataProtection().SetApplicationName("Lingozi");
+        if (connectionString is not null)
+        {
+            services.AddDbContext<AccountsDbContext>(options => options.UseSqlServer(connectionString, sql =>
             {
                 sql.MigrationsHistoryTable("__EFMigrationsHistory", AccountsDbContext.Schema);
                 sql.EnableRetryOnFailure(maxRetryCount: 3);
             }));
-
-        services.AddDataProtection()
-            .SetApplicationName("Lingozi")
-            .PersistKeysToDbContext<AccountsDbContext>();
+            protection.PersistKeysToDbContext<AccountsDbContext>();
+            services.AddScoped<IAccountStore, SqlAccountStore>();
+        }
+        else
+        {
+            services.AddSingleton<MongoKeyRepository>();
+            services.AddOptions<KeyManagementOptions>().Configure<MongoKeyRepository>((keys, repository) => keys.XmlRepository = repository);
+            services.AddScoped<MongoAccountStore>();
+            services.AddScoped<IAccountStore>(sp => sp.GetRequiredService<MongoAccountStore>());
+        }
 
         services.AddOptions<AuthOptions>().Bind(configuration.GetSection(AuthOptions.SectionName))
             .Validate<IHostEnvironment>((o, environment) => !o.AllowAnyDevelopmentCode || environment.IsDevelopment(),
@@ -46,6 +54,9 @@ public static class AccountsModule
 
         return services;
     }
+
+    public static Task InitializeMongoAccountsAsync(IServiceProvider services, CancellationToken ct) =>
+        services.GetRequiredService<MongoAccountStore>().InitializeAsync(ct);
 
     private static bool TryKey(AuthOptions options)
     {

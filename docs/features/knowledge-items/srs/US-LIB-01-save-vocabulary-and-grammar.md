@@ -16,7 +16,7 @@ Quy ước (cập nhật 2026-11-11): hai thư viện tách riêng, không có b
 **Trong phạm vi:**
 
 - Hai form riêng, mở từ nút "+ Thêm từ vựng" ở thư viện Từ vựng và "+ Thêm ngữ pháp" ở thư viện Ngữ pháp (không có màn hình chọn loại).
-- Form theo thư viện. Từ vựng: bắt buộc "Từ" và "Nghĩa"; các trường còn lại (phiên âm, loại từ, ví dụ, ghi chú) không bắt buộc. Ngữ pháp: bắt buộc "Tên cấu trúc" và "Công thức"; ý nghĩa, ví dụ, ghi chú không bắt buộc.
+- Form theo thư viện. Khi thêm từ vựng, bắt buộc điền "Từ", "Nghĩa" và chọn một "Bộ từ" cá nhân. Nếu chưa có bộ, tạo ngay trên trang rồi chọn. Phiên âm, loại từ, ví dụ và ghi chú không bắt buộc. Ngữ pháp yêu cầu "Tên cấu trúc" và "Công thức".
 - Ví dụ (tối đa 20) và ghi chú không bắt buộc.
 - Lưu mục; chống tạo trùng khi gửi lại (`clientRequestId`).
 
@@ -39,7 +39,8 @@ Quy ước (cập nhật 2026-11-11): hai thư viện tách riêng, không có b
 
 **`FR-LIB-ITEM-001` — Tạo từ vựng hoặc ngữ pháp kèm ví dụ**
 
-- Input: `clientRequestId`, `kind`, `term`, `meaning` (bắt buộc với `word`), `formula` (bắt buộc với `grammar`), `partOfSpeech?` (chỉ `word`), `ipa?`, `ipaSource?`, `note?`, `examples[] {text, translation?}`.
+- Input: `clientRequestId`, `kind`, `term`, `meaning` và `collectionId` (bắt buộc với `word`), `formula` (bắt buộc với `grammar`), `partOfSpeech?` (chỉ `word`), `ipa?`, `ipaSource?`, `note?`, `examples[] {text, translation?}`.
+- API kiểm tra bộ thuộc người dùng rồi lưu từ và liên kết vào bộ trong cùng giao dịch. Nếu bộ đã bị xóa hoặc thuộc người dùng khác, trả `400` ở trường `collectionId`.
 - Xử lý: Trim các chuỗi. Tính `NormalizedTerm` (BR-LIB-003) và `SearchText` (chuẩn bị cho Vòng 2). Kiểm tra BR-LIB-001, 002, 004, 005, 012, 013, 016. Ghi mục và ví dụ trong một transaction. `UserId` lấy từ phiên, bỏ qua `userId` trong body (BR-LIB-006).
 - Output: `201` với mục vừa tạo và `Location`; `200` nếu `clientRequestId` đã dùng (BR-LIB-008).
 
@@ -140,19 +141,21 @@ _Skill `ac`. Văn bản Gherkin trùng với [user story](../requirements/user-s
 Scenario: AC-01 Mỗi thư viện có form riêng
   Given tôi đang ở thư viện "Từ vựng"
   When tôi bấm "Thêm từ vựng"
-  Then tôi thấy form với các ô theo thứ tự: "Từ" (bắt buộc), "Phiên âm", "Nghĩa" (bắt buộc), "Loại từ", "Ví dụ", "Ghi chú"
+  Then tôi thấy form với các ô theo thứ tự: "Từ" (bắt buộc), "Phiên âm", "Nghĩa" (bắt buộc), "Loại từ", "Ví dụ", "Ghi chú", "Bộ từ" (bắt buộc)
   And không có ô "Tên cấu trúc", "Công thức" hay "Ý nghĩa"
   Given tôi đang ở thư viện "Ngữ pháp"
   When tôi bấm "Thêm ngữ pháp"
   Then tôi thấy form với các ô theo thứ tự: "Tên cấu trúc" (bắt buộc), "Công thức" (bắt buộc), "Ý nghĩa", "Ví dụ", "Ghi chú"
   And không có ô "Từ", "Phiên âm", "Nghĩa" hay "Loại từ"
 
-Scenario: AC-02 Từ vựng bắt buộc "Từ" và "Nghĩa"
+Scenario: AC-02 Tạo từ vựng bắt buộc điền "Từ", "Nghĩa" và chọn "Bộ từ"
   Given tôi mở form thêm từ vựng
-  When tôi nhập "Từ" là "give up", "Nghĩa" là "từ bỏ", rồi bấm "Lưu"
-  Then mục được lưu với loại "word", và tôi thấy trang chi tiết từ vựng với thông báo "Đã lưu"
+  When tôi nhập "Từ" là "give up", "Nghĩa" là "từ bỏ", chọn một bộ từ của mình, rồi bấm "Lưu"
+  Then từ được lưu vào bộ đã chọn và tôi thấy trang chi tiết từ vựng với thông báo "Đã lưu"
   When tôi để trống "Nghĩa" hoặc chỉ nhập khoảng trắng, rồi bấm "Lưu"
   Then mục không được lưu và ô "Nghĩa" hiện "Vui lòng nhập nghĩa." (ERR-LIB-400-01)
+  When tôi bấm "Lưu" mà chưa chọn bộ từ
+  Then mục chưa được lưu và ô "Bộ từ" hiện "Vui lòng chọn bộ từ."
 
 Scenario: AC-03 Ngữ pháp bắt buộc "Tên cấu trúc" và "Công thức"
   Given tôi mở form thêm ngữ pháp

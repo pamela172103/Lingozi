@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 
+import { COLLECTIONS_API, type Collection } from "@/lib/library/collections";
 import { API_KIND, libraryKindFromApi, libraryPath, type LibraryKind } from "@/lib/library/kinds";
 import { listHref, pageCount } from "@/lib/library/paging";
 import { apiGet } from "@/lib/library/server";
@@ -105,6 +106,9 @@ export async function ListPage({
 export async function NewItemPage({ kind }: { kind: LibraryKind }) {
   const t = await getTranslations(`Library.${kind}`);
   const nav = await getTranslations("Library.nav");
+  const result = kind === "vocabulary" ? await apiGet<Collection[]>(COLLECTIONS_API) : null;
+  if (result?.status === "unauthorized") redirect("/auth/login");
+  const collections = result?.status === "ok" ? result.data : [];
   return (
     <LibraryShell active={kind}>
       <Link href={libraryPath(kind)} className="text-sm text-accent-text hover:underline">
@@ -112,7 +116,11 @@ export async function NewItemPage({ kind }: { kind: LibraryKind }) {
         {nav(kind)}
       </Link>
       <h1 className="mt-1 mb-6 text-[30px] leading-tight font-bold text-primary">{t("newTitle")}</h1>
-      <ItemForm kind={kind} />
+      <ItemForm
+        kind={kind}
+        collections={collections}
+        collectionsUnavailable={result !== null && result.status !== "ok"}
+      />
     </LibraryShell>
   );
 }

@@ -1,3 +1,4 @@
+using Lingozi.Library.Collections;
 using Lingozi.Library.Items;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,6 +15,10 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
     public DbSet<KnowledgeItem> Items => Set<KnowledgeItem>();
 
     public DbSet<ItemExample> Examples => Set<ItemExample>();
+
+    internal DbSet<WordCollection> Collections => Set<WordCollection>();
+
+    internal DbSet<CollectionItem> CollectionItems => Set<CollectionItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -54,6 +59,34 @@ public sealed class LibraryDbContext(DbContextOptions<LibraryDbContext> options)
             entity.HasIndex(e => new { e.UserId, e.Kind, e.CreatedAt }).IsDescending(false, false, true);
             entity.HasIndex(e => new { e.UserId, e.Kind, e.NormalizedTermHash });
             entity.HasIndex(e => new { e.UserId, e.ClientRequestId }).IsUnique().HasFilter("[ClientRequestId] IS NOT NULL");
+        });
+
+        modelBuilder.Entity<WordCollection>(entity =>
+        {
+            entity.ToTable("Collections");
+            entity.HasKey(c => c.Id);
+            entity.HasAlternateKey(c => new { c.Id, c.UserId });
+            entity.HasIndex(c => new { c.UserId, c.NormalizedName }).IsUnique();
+            entity.Property(c => c.Name).HasMaxLength(CollectionService.NameLimit);
+            entity.Property(c => c.NormalizedName).HasMaxLength(CollectionService.NameLimit).UseCollation("Latin1_General_100_BIN2");
+            entity.Property(c => c.Description).HasMaxLength(CollectionService.DescriptionLimit);
+            entity.Property(c => c.CreatedAt).HasColumnType("datetime2(3)");
+            entity.Property(c => c.UpdatedAt).HasColumnType("datetime2(3)");
+            entity.Property(c => c.RowVersion).IsRowVersion();
+            entity.HasMany(c => c.Items).WithOne()
+                .HasForeignKey(i => new { i.CollectionId, i.UserId })
+                .HasPrincipalKey(c => new { c.Id, c.UserId }).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CollectionItem>(entity =>
+        {
+            entity.ToTable("CollectionItems");
+            entity.HasKey(i => new { i.CollectionId, i.ItemId });
+            entity.HasIndex(i => i.ItemId);
+            entity.Property(i => i.AddedAt).HasColumnType("datetime2(3)");
+            entity.HasOne<KnowledgeItem>().WithMany()
+                .HasForeignKey(i => new { i.ItemId, i.UserId })
+                .HasPrincipalKey(i => new { i.Id, i.UserId }).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ItemExample>(entity =>

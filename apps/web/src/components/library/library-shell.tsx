@@ -2,13 +2,24 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
+import { COLLECTIONS_PATH } from "@/lib/library/collections";
 import { LIBRARY_KINDS, libraryPath, type LibraryKind } from "@/lib/library/kinds";
+import { PRACTICE_PATH } from "@/lib/practice/api";
 
-/**
- * App shell of the library (wireframes W-LIB-01…17, design-system §4): sidebar with the two libraries as separate menu entries
- * (BR-LIB-017), content area to its right. "Học" and "Cài đặt" entries are not drawn until those features exist, so no menu item is a dead link.
- */
-export async function LibraryShell({ active, children }: { active: LibraryKind; children: ReactNode }) {
+const menu = [
+  ...LIBRARY_KINDS.map((kind) => ({ key: kind, href: libraryPath(kind) })),
+  { key: "game", href: PRACTICE_PATH },
+  { key: "collections", href: COLLECTIONS_PATH },
+] as const;
+
+/** Shared navigation for the two libraries and the game. */
+export async function LibraryShell({
+  active,
+  children,
+}: {
+  active: LibraryKind | "game" | "collections";
+  children: ReactNode;
+}) {
   const t = await getTranslations("Library.nav");
   return (
     <div className="min-h-dvh bg-canvas text-primary md:flex">
@@ -16,13 +27,13 @@ export async function LibraryShell({ active, children }: { active: LibraryKind; 
         <p className="px-3 text-xl font-semibold text-accent-text">Lingozi</p>
         <nav aria-label={t("label")} className="mt-3 md:mt-8">
           <p className="hidden px-3 text-xs font-semibold tracking-wide text-muted uppercase md:block">{t("group")}</p>
-          <ul className="mt-1 flex gap-1 md:flex-col">
-            {LIBRARY_KINDS.map((kind) => {
-              const current = kind === active;
+          <ul className="mt-1 flex flex-wrap gap-1 md:flex-col">
+            {menu.map(({ key, href }) => {
+              const current = key === active;
               return (
-                <li key={kind}>
+                <li key={key}>
                   <Link
-                    href={libraryPath(kind)}
+                    href={href}
                     aria-current={current ? "page" : undefined}
                     className={`flex h-10 items-center rounded-control border-l-4 px-3 text-sm font-medium ${
                       current
@@ -30,7 +41,7 @@ export async function LibraryShell({ active, children }: { active: LibraryKind; 
                         : "border-transparent text-secondary hover:bg-subtle"
                     }`}
                   >
-                    {t(kind)}
+                    {t(key)}
                   </Link>
                 </li>
               );

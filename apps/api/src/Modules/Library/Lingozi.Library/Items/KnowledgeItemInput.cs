@@ -10,6 +10,7 @@ namespace Lingozi.Library.Items;
 /// <param name="Ipa">"Phiên âm" (word only, optional).</param>
 /// <param name="Note">"Ghi chú".</param>
 /// <param name="Examples">0 to 20 example sentences.</param>
+/// <param name="CollectionId">Required when creating vocabulary. Ignored on edits and grammar requests.</param>
 public sealed record KnowledgeItemInput(
     Guid? ClientRequestId,
     string? Kind,
@@ -23,8 +24,13 @@ public sealed record KnowledgeItemInput(
     // Only for PUT: the RowVersion of the item the client last read, base64 (BR-LIB-007).
     string? Version = null,
     // "dictionary" when the value is the one the form took from a suggestion and was not changed, otherwise "user" or null (BR-LIB-013).
-    string? IpaSource = null);
+    string? IpaSource = null,
+    Guid? CollectionId = null);
 
 /// <param name="Text">English sentence.</param>
 /// <param name="Translation">Optional Vietnamese translation.</param>
 public sealed record ExampleInput(string? Text, string? Translation);
+
+public sealed record WordBatchInput(Guid CollectionId, IReadOnlyList<KnowledgeItemInput?>? Items);
+
+public sealed record CreateWordBatchResult(IReadOnlyDictionary<string, string>? Errors = null, bool LimitReached = false);

@@ -15,8 +15,13 @@ internal sealed class SignedInClient : IDisposable
 {
     private readonly HttpClient _client;
     private readonly Dictionary<string, string> _cookies = [];
+    private readonly Lazy<Task<Guid>> _wordCollection;
 
-    private SignedInClient(HttpClient client) => _client = client;
+    private SignedInClient(HttpClient client)
+    {
+        _client = client;
+        _wordCollection = new(CreateWordCollectionAsync);
+    }
 
     public Guid UserId { get; private set; }
 
@@ -80,7 +85,22 @@ internal sealed class SignedInClient : IDisposable
         return response;
     }
 
-    public Task<HttpResponseMessage> PostItemAsync(object body) => SendAsync(HttpMethod.Post, "/api/library/items", body);
+    public async Task<HttpResponseMessage> PostItemAsync(Dictionary<string, object?> body)
+    {
+        if (UserId != Guid.Empty && Equals(body.GetValueOrDefault("kind"), "word") && !body.ContainsKey("collectionId"))
+        {
+            body = new(body) { ["collectionId"] = await _wordCollection.Value };
+        }
+        return await SendAsync(HttpMethod.Post, "/api/library/items", body);
+    }
+
+    private async Task<Guid> CreateWordCollectionAsync()
+    {
+        var id = Guid.NewGuid();
+        using var response = await SendAsync(HttpMethod.Post, "/api/library/collections", new { id, name = "Vocabulary" });
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        return id;
+    }
 
     public void Dispose() => _client.Dispose();
 }

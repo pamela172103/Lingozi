@@ -1,11 +1,11 @@
 import { ensureXsrfToken, problemCode } from "@/lib/auth/api";
 
-import { fromApiErrors, type FieldErrors } from "./form";
+import { fromApiErrors, type FieldErrors, type toRequest } from "./form";
 import type { ApiKind } from "./kinds";
 import type { ItemDetail, ItemSummary, Suggestions } from "./types";
 
-export type WriteItemResult =
-  | { kind: "saved"; item: ItemDetail }
+export type WriteItemResult<T = ItemDetail> =
+  | { kind: "saved"; item: T }
   | { kind: "invalid"; errors: FieldErrors }
   | { kind: "limit" }
   | { kind: "conflict"; current: ItemDetail }
@@ -36,7 +36,12 @@ async function fieldErrors(response: Response): Promise<FieldErrors> {
  * Sends a create (POST) or an edit (PUT). The antiforgery token is refreshed once on ERR-AUTH-400-05: a token fetched before
  * signing in is not valid for the signed-in user.
  */
-async function writeItem(method: "POST" | "PUT", path: string, body: unknown): Promise<WriteItemResult> {
+async function writeItem<T>(
+  method: "POST" | "PUT",
+  path: string,
+  body: unknown,
+  read: (response: Response) => Promise<T>,
+): Promise<WriteItemResult<T>> {
   try {
     for (const forceRefresh of [false, true]) {
       const token = await ensureXsrfToken(forceRefresh);
@@ -48,8 +53,8 @@ async function writeItem(method: "POST" | "PUT", path: string, body: unknown): P
         headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": token },
         body: JSON.stringify(body),
       });
-      if (response.status === 201 || response.status === 200) {
-        return { kind: "saved", item: (await response.json()) as ItemDetail };
+      if (response.ok) {
+        return { kind: "saved", item: await read(response) };
       }
       if (response.status === 401) return { kind: "unauthorized" };
       if (response.status === 404) return { kind: "not-found" };
@@ -74,12 +79,20 @@ async function writeItem(method: "POST" | "PUT", path: string, body: unknown): P
 
 /** US-LIB-01: saves one item. The same `clientRequestId` is sent on every retry, so a lost response or a second click never creates a duplicate (BR-LIB-008). */
 export function createItem(body: { clientRequestId: string } & Record<string, unknown>): Promise<WriteItemResult> {
-  return writeItem("POST", "/api/library/items", body);
+  return writeItem("POST", "/api/library/items", body, readItem);
+}
+
+function readItem(response: Response): Promise<ItemDetail> {
+  return response.json() as Promise<ItemDetail>;
+}
+
+export function createWordBatch(collectionId: string, items: ReturnType<typeof toRequest>[]) {
+  return writeItem("POST", "/api/library/items/batch", { collectionId, items }, async () => null);
 }
 
 /** US-LIB-05: saves an edit. `version` must be the one the form was loaded with; otherwise the answer is a conflict (BR-LIB-007). */
 export function updateItem(id: string, body: Record<string, unknown>): Promise<WriteItemResult> {
-  return writeItem("PUT", `/api/library/items/${encodeURIComponent(id)}`, body);
+  return writeItem("PUT", `/api/library/items/${encodeURIComponent(id)}`, body, readItem);
 }
 
 export type SimilarLookupResult = { kind: "found"; items: ItemSummary[]; totalCount: number } | { kind: "unavailable" };

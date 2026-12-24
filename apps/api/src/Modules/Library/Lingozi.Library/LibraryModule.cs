@@ -1,3 +1,4 @@
+using Lingozi.Library.Collections;
 using Lingozi.Library.Items;
 using Lingozi.Library.Persistence;
 using Lingozi.Library.Suggestions;
@@ -11,17 +12,26 @@ namespace Lingozi.Library;
 public static class LibraryModule
 {
     /// <summary>Registers the Library module (schema <c>library</c>) and the word source chosen by <c>Pronunciation:Provider</c>.</summary>
-    public static IServiceCollection AddLibraryModule(this IServiceCollection services, string connectionString, IConfiguration configuration)
+    public static IServiceCollection AddLibraryModule(this IServiceCollection services, string? connectionString, IConfiguration configuration)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
         ArgumentNullException.ThrowIfNull(configuration);
 
-        services.AddDbContext<LibraryDbContext>(options =>
-            options.UseSqlServer(connectionString, sql =>
+        if (connectionString is not null)
+        {
+            services.AddDbContext<LibraryDbContext>(options => options.UseSqlServer(connectionString, sql =>
             {
                 sql.MigrationsHistoryTable("__EFMigrationsHistory", LibraryDbContext.Schema);
                 sql.EnableRetryOnFailure(maxRetryCount: 3);
             }));
+            services.AddScoped<IKnowledgeItems, KnowledgeItemService>();
+            services.AddScoped<IWordCollections, CollectionService>();
+        }
+        else
+        {
+            services.AddScoped<MongoLibrary>();
+            services.AddScoped<IKnowledgeItems>(sp => sp.GetRequiredService<MongoLibrary>());
+            services.AddScoped<IWordCollections>(sp => sp.GetRequiredService<MongoLibrary>());
+        }
 
         services.AddOptions<PronunciationOptions>()
             .Bind(configuration.GetSection(PronunciationOptions.SectionName))
@@ -43,8 +53,10 @@ public static class LibraryModule
                 _ => new NoWordReferenceProvider(),
             });
 
-        services.AddScoped<KnowledgeItemService>();
         services.AddScoped<SuggestionService>();
         return services;
     }
+
+    public static Task InitializeMongoLibraryAsync(IServiceProvider services, CancellationToken ct) =>
+        services.GetRequiredService<MongoLibrary>().InitializeAsync(ct);
 }

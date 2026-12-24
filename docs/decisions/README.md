@@ -13,5 +13,6 @@ Nội dung gồm: trạng thái, ngày, bối cảnh, các phương án, quyết
 | [0005](0005-email-delivery.md) | Gửi email giao dịch | Accepted 2026-11-08; nhà cung cấp production chưa chọn |
 | [0006](0006-hosting-and-ci.md) | Hosting trên máy chủ riêng + SQL Server, môi trường, CI GitHub Actions | Accepted 2026-11-08; còn HOST-01–05 |
 | [0007](0007-pronunciation-and-meaning-suggestions.md) | Nguồn phiên âm IPA và gợi ý nghĩa | Proposed — chọn API từ điển miễn phí (B); chờ kiểm tra điều khoản |
+| [0008](0008-mongodb-atlas.md) | Chuyển lưu trữ sang MongoDB Atlas, bắt đầu với dữ liệu trống | Đã triển khai backend và kiểm thử MongoDB cục bộ; chờ cấu hình Atlas trên Render |
 
 `Proposed` nghĩa là chờ chủ dự án duyệt; khi duyệt đổi thành `Accepted` kèm ngày.

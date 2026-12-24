@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { selectCollection } from "./support/collections";
 import { codeFromMailpit } from "./support/mailpit";
 
 // US-LIB-01 (TC-LIB-001, 033, 034, 035). Needs web, API, SQL Server and Mailpit (local/CI only, ADR 0005).
@@ -15,9 +16,12 @@ async function signIn(page: Page) {
   await page.goto("/auth/login");
   await page.getByRole("button", { name: "Tiếp tục với email" }).click();
   await page.getByLabel(/Email/u).fill(email);
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
   await expect(page).toHaveURL(/\/auth\/code\?email=/u);
-  const code = await codeFromMailpit(email);
+  const code =
+    new URL(page.url()).searchParams.get("mode") === "development"
+      ? "123456"
+      : await codeFromMailpit(email);
   const cells = page
     .getByRole("group", { name: "Mã đăng nhập 6 số" })
     .locator("input");
@@ -40,7 +44,9 @@ test("AC-01: the two libraries are separate menu entries, each with its own empt
   await page.getByRole("link", { name: "Thêm từ vựng đầu tiên" }).click();
   await expect(page).toHaveURL(/\/library\/vocabulary\/new$/u);
   const vocabularyFields = await page
-    .locator("form label, form h2")
+    .locator("form")
+    .filter({ has: page.getByLabel(/^Nghĩa/u) })
+    .locator("label, h2")
     .allTextContents();
   expect(vocabularyFields.slice(0, 6)).toEqual([
     "Từ *",
@@ -86,6 +92,7 @@ test("AC-02: a word is saved, opens its detail with 'Đã lưu', and appears onl
   await page.getByRole("button", { name: "+ Thêm ví dụ" }).click();
   await page.getByLabel("Câu ví dụ").fill("Don't give up.");
   await page.getByLabel("Nghĩa tiếng Việt").fill("Đừng bỏ cuộc.");
+  await selectCollection(page);
   await page.getByRole("button", { name: "Lưu" }).click();
 
   await expect(page).toHaveURL(/\/library\/vocabulary\/[0-9a-f-]{36}$/u);
@@ -163,12 +170,14 @@ test("AC-01/AC-03: a similar item is offered in a dialog and the user can still 
   await page.goto("/library/vocabulary/new");
   await page.getByLabel(/^Từ/u).fill("give up");
   await page.getByLabel(/^Nghĩa/u).fill("từ bỏ");
+  await selectCollection(page);
   await page.getByRole("button", { name: "Lưu" }).click();
   await expect(page).toHaveURL(/\/library\/vocabulary\/[0-9a-f-]{36}$/u);
 
   await page.goto("/library/vocabulary/new");
   await page.getByLabel(/^Từ/u).fill("  give   UP ");
   await page.getByLabel(/^Nghĩa/u).fill("bỏ cuộc");
+  await selectCollection(page);
   await page.getByRole("button", { name: "Lưu" }).click();
 
   const dialog = page.getByRole("dialog", {

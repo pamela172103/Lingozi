@@ -14,8 +14,10 @@ import {
   type ReactNode,
 } from "react";
 
+import { CreateCollectionDialog } from "@/components/collections/collection-controls";
 import { createItem, findSimilarItems, updateItem } from "@/lib/library/api";
 import { clearDraft, parseDraft, readDraftRaw, saveDraft } from "@/lib/library/draft";
+import type { Collection } from "@/lib/library/collections";
 import {
   FIELD_ORDER,
   emptyValues,
@@ -170,7 +172,17 @@ function KeptPanel({
  * One column, fields in the order the owner listed them. Create saves with POST and a fixed `clientRequestId`;
  * edit saves with PUT and the version the form was loaded with (BR-LIB-007).
  */
-export function ItemForm({ kind, item }: { kind: LibraryKind; item?: ItemDetail }) {
+export function ItemForm({
+  kind,
+  item,
+  collections = [],
+  collectionsUnavailable = false,
+}: {
+  kind: LibraryKind;
+  item?: ItemDetail;
+  collections?: Pick<Collection, "id" | "name">[];
+  collectionsUnavailable?: boolean;
+}) {
   const t = useTranslations("Library.form");
   const suggestT = useTranslations("Library.suggest");
   const router = useRouter();
@@ -186,7 +198,15 @@ export function ItemForm({ kind, item }: { kind: LibraryKind; item?: ItemDetail 
   const [submitting, setSubmitting] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
   const editing = Boolean(item);
-  const dirty = JSON.stringify(values) !== baseline;
+  const needsCollection = kind === "vocabulary" && !editing;
+  const [collectionId, setCollectionId] = useState("");
+  const [createdCollections, setCreatedCollections] = useState<Pick<Collection, "id" | "name">[]>([]);
+  const collectionOptions = [
+    ...collections,
+    ...createdCollections.filter((set) => !collections.some(({ id }) => id === set.id)),
+  ];
+  const selectedCollectionId = collectionOptions.some(({ id }) => id === collectionId) ? collectionId : "";
+  const dirty = JSON.stringify(values) !== baseline || selectedCollectionId !== "";
 
   // US-LIB-08 and US-LIB-09. The suggested pronunciation is shown in the field until the user edits it; it is not stored in `values`,
   // so the form always submits exactly what it shows (BR-LIB-013).
@@ -214,6 +234,8 @@ export function ItemForm({ kind, item }: { kind: LibraryKind; item?: ItemDetail 
         return t(grammar ? "grammarTerm" : "term");
       case "meaning":
         return t(grammar ? "grammarMeaning" : "meaning");
+      case "collectionId":
+        return t("collectionId");
       default:
         return t(name as "ipa" | "formula" | "partOfSpeech" | "note" | "examples");
     }
@@ -221,6 +243,7 @@ export function ItemForm({ kind, item }: { kind: LibraryKind; item?: ItemDetail 
   const messageOf = (name: string): string | undefined => {
     const error = errors[name];
     if (!error) return undefined;
+    if (name === "collectionId") return t(error === "required" ? "error.collectionId" : "error.collectionUnavailable");
     if (error === "required" && (name === "term" || name === "meaning" || name === "formula")) {
       return t(`error.${name === "term" && grammar ? "grammarTerm" : name}`);
     }
@@ -296,6 +319,7 @@ export function ItemForm({ kind, item }: { kind: LibraryKind; item?: ItemDetail 
     if (submitting) return;
 
     const found = validate(kind, effective);
+    if (needsCollection && !selectedCollectionId) found.collectionId = "required";
     setBanner(null);
     if (Object.keys(found).length > 0) {
       setErrors(found);
@@ -328,7 +352,10 @@ export function ItemForm({ kind, item }: { kind: LibraryKind; item?: ItemDetail 
     const result =
       item && version !== null
         ? await updateItem(item.id, toUpdateRequest(kind, effective, version, ipaSourceSent))
-        : await createItem(toRequest(kind, effective, requestId.current, ipaSourceSent));
+        : await createItem({
+            ...toRequest(kind, effective, requestId.current, ipaSourceSent),
+            ...(needsCollection && { collectionId: selectedCollectionId }),
+          });
     setSubmitting(false);
 
     switch (result.kind) {
@@ -346,6 +373,11 @@ export function ItemForm({ kind, item }: { kind: LibraryKind; item?: ItemDetail 
         router.push(libraryPath(kind, item?.id ?? ""));
         return;
       case "invalid":
+        if (result.errors.collectionId === "invalid") {
+          setCreatedCollections((current) => current.filter(({ id }) => id !== selectedCollectionId));
+          setCollectionId("");
+          router.refresh();
+        }
         setErrors(result.errors);
         setShowSummary(true);
         if (Object.keys(result.errors).length > 0) focusAfter.current = targetOf(orderedErrorNames(result.errors)[0]!);
@@ -750,7 +782,53 @@ export function ItemForm({ kind, item }: { kind: LibraryKind; item?: ItemDetail 
               )}
             </div>
           )}
-          <div className="space-y-5">{FIELD_ORDER[kind].map((name) => fields[name])}</div>
+          <div className="space-y-5">
+            {FIELD_ORDER[kind].map((name) => fields[name])}
+            {needsCollection && (
+              <Field id={fieldId("collectionId")} label={t("collectionId")} required error={messageOf("collectionId")}>
+                {({ id, invalid, describedBy }) => (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        id={id}
+                        required
+                        aria-invalid={invalid}
+                        aria-describedby={describedBy}
+                        value={selectedCollectionId}
+                        onChange={(event) => setCollectionId(event.target.value)}
+                        disabled={submitting}
+                        className="min-h-11 min-w-40 flex-1 rounded-control border border-border-strong bg-surface px-3 text-primary"
+                      >
+                        <option value="">{t("chooseCollection")}</option>
+                        {collectionOptions.map(({ id, name }) => (
+                          <option key={id} value={id}>
+                            {name}
+                          </option>
+                        ))}
+                      </select>
+                      <CreateCollectionDialog
+                        disabled={submitting}
+                        onCreated={(set) => {
+                          setCreatedCollections((current) => [...current, set]);
+                          setCollectionId(set.id);
+                          setErrors((current) => {
+                            const next = { ...current };
+                            delete next.collectionId;
+                            return next;
+                          });
+                        }}
+                      />
+                    </div>
+                    {collectionsUnavailable && (
+                      <p role="alert" className="text-sm text-danger">
+                        {t("collectionsUnavailable")}
+                      </p>
+                    )}
+                  </>
+                )}
+              </Field>
+            )}
+          </div>
           <div className="mt-8 flex justify-end gap-3 border-t border-border pt-5">
             <Link
               href={editing && item ? libraryPath(kind, item.id) : libraryPath(kind)}

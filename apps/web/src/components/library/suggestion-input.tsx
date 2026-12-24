@@ -59,11 +59,11 @@ export function SuggestionInput({ options, onPick, listLabel, multiline, rows, o
 
   const shared = {
     ...props,
-    role: "combobox" as const,
+    role: multiline ? undefined : ("combobox" as const),
     autoComplete: "off",
     "aria-autocomplete": "list" as const,
     "aria-haspopup": "listbox" as const,
-    "aria-expanded": open,
+    "aria-expanded": multiline ? undefined : open,
     "aria-controls": open ? listId : undefined,
     "aria-activedescendant": open && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined,
     onFocus: () => {

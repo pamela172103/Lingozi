@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { selectCollection } from "./support/collections";
 import { codeFromMailpit } from "./support/mailpit";
 
 // US-LIB-08 and US-LIB-09 (TC-LIB-045, 049, 050). The outside word source is off in E2E (ADR 0007), so only the user's own
@@ -14,9 +15,12 @@ async function signIn(page: Page) {
   await page.goto("/auth/login");
   await page.getByRole("button", { name: "Tiếp tục với email" }).click();
   await page.getByLabel(/Email/u).fill(email);
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
   await expect(page).toHaveURL(/\/auth\/code\?email=/u);
-  const code = await codeFromMailpit(email);
+  const code =
+    new URL(page.url()).searchParams.get("mode") === "development"
+      ? "123456"
+      : await codeFromMailpit(email);
   const cells = page
     .getByRole("group", { name: "Mã đăng nhập 6 số" })
     .locator("input");
@@ -31,6 +35,7 @@ test("US-LIB-09 AC-01/AC-04: my own meaning is suggested and a click fills the f
   await page.goto("/library/vocabulary/new");
   await page.getByLabel(/^Từ/u).fill("give up");
   await page.getByLabel(/^Nghĩa/u).fill("từ bỏ");
+  await selectCollection(page);
   await page.getByRole("button", { name: "Lưu" }).click();
   await expect(page).toHaveURL(
     /\/library\/vocabulary\/[0-9a-f-]{36}(\?saved=1)?$/u,
@@ -39,7 +44,10 @@ test("US-LIB-09 AC-01/AC-04: my own meaning is suggested and a click fills the f
   await page.goto("/library/vocabulary/new");
   await page.getByLabel(/^Từ/u).fill("give up");
   await page.getByLabel(/^Nghĩa/u).focus();
-  const suggestion = page.getByRole("option", { name: /từ bỏ/u });
+  const suggestion = page.getByRole("option", {
+    name: "từ bỏ Từ mục của bạn",
+    exact: true,
+  });
   await expect(suggestion).toBeVisible();
   await expect(suggestion).toContainText("Từ mục của bạn");
   await expect(page.getByLabel(/^Nghĩa/u)).toHaveValue("");

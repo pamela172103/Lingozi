@@ -1,4 +1,6 @@
 using Lingozi.Accounts.Persistence;
+using Lingozi.Mongo;
+using MongoDB.Bson;
 using Microsoft.EntityFrameworkCore;
 
 namespace Lingozi.Api.Endpoints;
@@ -16,11 +18,18 @@ internal static partial class SystemEndpoints
     }
 
     internal static async Task<SystemStatusResponse> GetStatusAsync(
-        AccountsDbContext db, TimeProvider clock, ILogger<SystemStatusResponse> logger, CancellationToken cancellationToken)
+        IServiceProvider services, TimeProvider clock, ILogger<SystemStatusResponse> logger, CancellationToken cancellationToken)
     {
         var checkedAt = clock.GetUtcNow();
         try
         {
+            var mongo = services.GetService<MongoStorage>();
+            if (mongo is not null)
+            {
+                await mongo.Database.RunCommandAsync<BsonDocument>(new BsonDocument("ping", 1), cancellationToken: cancellationToken);
+                return new SystemStatusResponse("ok", "ok", 0, checkedAt);
+            }
+            var db = services.GetRequiredService<AccountsDbContext>();
             var pending = (await db.Database.GetPendingMigrationsAsync(cancellationToken)).Count();
             await db.Database.ExecuteSqlRawAsync("SELECT 1", cancellationToken);
             return new SystemStatusResponse("ok", "ok", pending, checkedAt);

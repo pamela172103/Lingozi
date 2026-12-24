@@ -1,6 +1,4 @@
 using Lingozi.Library.Items;
-using Lingozi.Library.Persistence;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace Lingozi.Library.Suggestions;
@@ -24,7 +22,7 @@ public sealed record SuggestionsResponse(
 /// BR-LIB-014 and BR-LIB-015: suggestions come from the user's own items of the same kind, and from the outside source when it is enabled.
 /// The outside lookup has a 3-second limit; a failure or timeout only sets <c>SourceAvailable</c> to false.
 /// </summary>
-public sealed partial class SuggestionService(LibraryDbContext db, IWordReferenceProvider provider, ILogger<SuggestionService> logger)
+public sealed partial class SuggestionService(IKnowledgeItems items, IWordReferenceProvider provider, ILogger<SuggestionService> logger)
 {
     public const int MaxMeanings = 5;
     public const int MaxExamples = 5;
@@ -37,13 +35,7 @@ public sealed partial class SuggestionService(LibraryDbContext db, IWordReferenc
         }
 
         var normalized = ItemRules.Normalize(term);
-        var hash = ItemRules.HashNormalized(normalized);
-        var own = (await db.Items.AsNoTracking()
-            .Where(i => i.UserId == userId && i.Kind == kind && i.NormalizedTermHash == hash && i.NormalizedTerm == normalized && i.Meaning != null)
-            .OrderByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id)
-            .Select(i => i.Meaning!)
-            .Take(50)
-            .ToListAsync(cancellationToken))
+        var own = (await items.OwnMeaningsAsync(userId, kind, normalized, cancellationToken))
             .Distinct()
             .Take(MaxMeanings)
             .ToList();
@@ -82,12 +74,12 @@ public sealed partial class SuggestionService(LibraryDbContext db, IWordReferenc
                         }
                     }
 
-                    foreach (var definition in reference.Definitions)
+                    foreach (var meaning in reference.VietnameseMeanings)
                     {
                         if (meanings.Count >= MaxMeanings) break;
-                        if (!meanings.Any(m => string.Equals(m.Text, definition, StringComparison.OrdinalIgnoreCase)))
+                        if (!meanings.Any(m => string.Equals(m.Text, meaning, StringComparison.OrdinalIgnoreCase)))
                         {
-                            meanings.Add(new SuggestedMeaning(definition, "dictionary"));
+                            meanings.Add(new SuggestedMeaning(meaning, "dictionary"));
                         }
                     }
                 }

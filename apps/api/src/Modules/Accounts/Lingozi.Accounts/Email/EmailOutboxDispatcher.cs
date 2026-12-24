@@ -1,5 +1,4 @@
 using Lingozi.Accounts.Persistence;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -10,7 +9,7 @@ namespace Lingozi.Accounts.Email;
 /// Messages sent more than 30 days ago are deleted (ERD §3.1).
 /// </summary>
 public sealed partial class EmailOutboxDispatcher(
-    AccountsDbContext db,
+    IAccountStore store,
     IEmailSender sender,
     EmailOutboxPayload payloads,
     IOptions<EmailOptions> options,
@@ -26,30 +25,26 @@ public sealed partial class EmailOutboxDispatcher(
     public async Task<int> DispatchDueAsync(CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow().UtcDateTime;
-        var due = await db.EmailOutbox
-            .Where(m => m.Status == EmailOutboxStatus.Pending && m.NextAttemptAt <= now)
-            .OrderBy(m => m.NextAttemptAt)
-            .Take(BatchSize)
-            .ToListAsync(cancellationToken);
+        var due = await store.GetDueAsync(now, BatchSize, cancellationToken);
 
         var sent = 0;
         foreach (var message in due)
         {
-            if (await TrySendAsync(message, cancellationToken))
+            var claimed = await store.ClaimAsync(message, clock.GetUtcNow().UtcDateTime, cancellationToken);
+            if (claimed is not null && await TrySendAsync(claimed, cancellationToken))
             {
                 sent++;
             }
         }
 
-        await db.EmailOutbox
-            .Where(m => m.Status != EmailOutboxStatus.Pending && m.CreatedAt < now.AddDays(-30))
-            .ExecuteDeleteAsync(cancellationToken);
+        await store.DeleteOldMessagesAsync(now.AddDays(-30), cancellationToken);
         return sent;
     }
 
     private async Task<bool> TrySendAsync(EmailOutboxMessage message, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow().UtcDateTime;
+        var lease = message.NextAttemptAt;
         try
         {
             var email = Build(message);
@@ -61,7 +56,7 @@ public sealed partial class EmailOutboxDispatcher(
             message.SentAt = now;
             message.LastError = null;
             message.PayloadJson = payloads.SealedEmpty;
-            await db.SaveChangesAsync(cancellationToken);
+            await store.SaveMessageAsync(message, lease, cancellationToken);
             return true;
         }
         catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
@@ -79,7 +74,7 @@ public sealed partial class EmailOutboxDispatcher(
             }
 
             LogSendFailed(logger, message.Id, message.Type, message.Attempts, message.LastError);
-            await db.SaveChangesAsync(cancellationToken);
+            await store.SaveMessageAsync(message, lease, cancellationToken);
             return false;
         }
     }

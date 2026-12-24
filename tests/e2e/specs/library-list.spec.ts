@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { createCollection } from "./support/collections";
 import { codeFromMailpit } from "./support/mailpit";
 
 // US-LIB-03 (TC-LIB-013, 014, 016, 054). Needs web, API, SQL Server and Mailpit (local/CI only, ADR 0005).
@@ -13,9 +14,12 @@ async function signIn(page: Page) {
   await page.goto("/auth/login");
   await page.getByRole("button", { name: "Tiếp tục với email" }).click();
   await page.getByLabel(/Email/u).fill(email);
-  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
   await expect(page).toHaveURL(/\/auth\/code\?email=/u);
-  const code = await codeFromMailpit(email);
+  const code =
+    new URL(page.url()).searchParams.get("mode") === "development"
+      ? "123456"
+      : await codeFromMailpit(email);
   const cells = page
     .getByRole("group", { name: "Mã đăng nhập 6 số" })
     .locator("input");
@@ -30,12 +34,14 @@ async function saveWords(page: Page, count: number) {
   const token = decodeURIComponent(
     cookies.find((c) => c.name === "XSRF-TOKEN")!.value,
   );
+  const collectionId = await createCollection(page, token, "Từ cần học");
   for (let i = 1; i <= count; i++) {
     const response = await page.request.post("/api/library/items", {
       headers: { "X-XSRF-TOKEN": token },
       data: {
         clientRequestId: crypto.randomUUID(),
         kind: "word",
+        collectionId,
         term: `item ${String(i).padStart(2, "0")}`,
         meaning: "nghĩa",
       },

@@ -113,9 +113,9 @@ Scenario: AC-01 Gợi ý từ mục của chính tôi
   And ô nghĩa vẫn trống cho tới khi tôi bấm gợi ý
 
 Scenario: AC-02 Gợi ý từ nguồn từ điển
-  Given nguồn trả về nghĩa "to stop trying" cho "give up"
+  Given từ điển Anh–Việt trả về nghĩa "từ bỏ" cho "give up"
   When tôi nhập "give up"
-  Then gợi ý hiện với nhãn "Từ từ điển"
+  Then gợi ý "từ bỏ" hiện với nhãn "Từ từ điển"
 
 Scenario: AC-03 Không gợi ý dữ liệu của người khác
   Given người dùng B đã lưu "give up" với nghĩa "bỏ cuộc"
@@ -186,7 +186,7 @@ Phản hồi:
 
 ```json
 { "ipa": null, "sourceAvailable": true,
-  "meanings": [ { "text": "từ bỏ", "source": "own" }, { "text": "to stop trying", "source": "dictionary" } ] }
+  "meanings": [ { "text": "từ bỏ", "source": "own" }, { "text": "bỏ cuộc", "source": "dictionary" } ] }
 ```
 
 Tối đa 5 nghĩa. Nguồn lỗi hoặc quá 3 giây: `sourceAvailable = false`, `meanings` chỉ còn các mục `own`; vẫn là `200`.

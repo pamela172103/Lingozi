@@ -14,30 +14,24 @@ public sealed class DictionaryApiParserTests
                       {"partOfSpeech":"verb","definitions":[{"definition":"To add water to."}]}]}]
         """;
 
-    private static readonly string[] GainKnowledge = ["To gain knowledge."];
-
     private const string AmericanOnly = """[{"phonetics":[{"text":"/lɜrn/","audio":"x-us.mp3"}],"meanings":[{"definitions":[{"definition":"To gain knowledge."}]}]}]""";
 
-    private static readonly string[] ExpectedDefinitions = ["A transparent liquid.", "To add water to."];
-
     [Fact]
-    public void TakesTheBritishPronunciationAndDistinctDefinitions()
+    public void TakesTheBritishPronunciationWithoutSuggestingEnglishDefinitions()
     {
         var reference = DictionaryApiProvider.Parse(Water);
 
         Assert.NotNull(reference);
         Assert.Equal("/ˈwɔːtə/", reference.BritishIpa);
-        Assert.Equal(ExpectedDefinitions, reference.Definitions);
+        Assert.Empty(reference.VietnameseMeanings);
     }
 
     [Fact]
-    public void AnAmericanOnlyWordHasNoBritishPronunciation()
+    public void AnAmericanOnlyWordWithEnglishDefinitionsHasNoSuggestion()
     {
         var reference = DictionaryApiProvider.Parse(AmericanOnly);
 
-        Assert.NotNull(reference);
-        Assert.Null(reference.BritishIpa);
-        Assert.Equal(GainKnowledge, reference.Definitions);
+        Assert.Null(reference);
     }
 
     [Fact]

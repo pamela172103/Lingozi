@@ -47,3 +47,14 @@ Thêm liên kết nhật ký mới vào danh sách này sau mỗi phiên.
 - [2026-11-12 · 02 · Tích hợp Scandict và xác minh luồng thật](2026-11-12-02-scandict-live-integration.md).
 
 - [2026-11-26 · 01 · Đăng nhập development không Mailpit và hợp nhất main](2026-11-26-01-development-login-main.md).
+- [2026-12-22 · 01 · Luyện gõ từ vựng](2026-12-22-01-typing-practice.md).
+- [2026-12-22 · 02 · Mục Game trên thanh bên](2026-12-22-02-game-navigation.md).
+- [2026-12-22 · 03 · Bộ từ cá nhân](2026-12-22-03-word-collections.md).
+- [2026-12-23 · 01 · Gợi ý nghĩa tiếng Việt](2026-12-23-01-vietnamese-meaning-suggestions.md).
+- [2026-12-23 · 02 · Chọn bộ khi thêm từ](2026-12-23-02-required-word-collection.md).
+- [2026-12-23 · 03 · Tạo bộ và nhập nhiều từ](2026-12-23-03-word-collection-batch-entry.md).
+- [2026-12-23 · 04 · Mở form tạo bộ bằng nút Tạo mới](2026-12-23-04-open-collection-form-on-demand.md).
+- [2026-12-23 · 05 · Thứ tự luyện gõ](2026-12-23-05-typing-question-order.md).
+- [2026-12-23 · 06 · Chuẩn bị chuyển sang MongoDB Atlas](2026-12-23-06-mongodb-atlas.md).
+- [2026-12-23 · 07 · Backend MongoDB cho Lingozi](2026-12-23-07-mongodb-backend.md).
+- [2026-12-24 · 01 · Đưa bản MongoDB lên main](2026-12-24-01-publish-mongodb-release.md).

@@ -26,7 +26,7 @@ public sealed class ScandictProviderTests
         var reference = ScandictProvider.Parse(Page);
         Assert.NotNull(reference);
         Assert.Equal("/əˈbændən/", reference.BritishIpa);
-        Assert.Equal(Definitions, reference.Definitions);
+        Assert.Equal(Definitions, reference.VietnameseMeanings);
         Assert.Equal(2, reference.Examples.Count);
         Assert.Equal(new ReferenceExample("We abandoned the old car", "Chúng tôi bỏ lại chiếc xe cũ"), reference.Examples[0]);
         Assert.Equal(new ReferenceExample("To abandon a hope", "Từ bỏ hy vọng"), reference.Examples[1]);
@@ -42,7 +42,7 @@ public sealed class ScandictProviderTests
             """);
         Assert.NotNull(reference);
         Assert.Null(reference.BritishIpa);
-        Assert.Single(reference.Definitions);
+        Assert.Equal("nước", Assert.Single(reference.VietnameseMeanings));
         Assert.Empty(reference.Examples);
     }
 

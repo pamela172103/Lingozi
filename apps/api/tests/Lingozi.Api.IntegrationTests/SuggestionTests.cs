@@ -20,7 +20,7 @@ public sealed class SuggestionTests(SqlServerApiFactory factory)
 
     private static string Query(string kind, string term) => $"/api/library/suggestions?kind={kind}&term={Uri.EscapeDataString(term)}";
 
-    private static readonly WordReference Water = new("/ˈwɔːtə/", ["a clear liquid", "to add water to"]);
+    private static readonly WordReference Water = new("/ˈwɔːtə/", ["nước", "tưới nước"]);
 
     // US-LIB-09 AC-01 (TC-LIB-045): the user's own meanings of the same term, same kind.
     [Fact]
@@ -63,7 +63,10 @@ public sealed class SuggestionTests(SqlServerApiFactory factory)
         Assert.True(body.GetProperty("sourceEnabled").GetBoolean());
         Assert.True(body.GetProperty("sourceAvailable").GetBoolean());
         Assert.Equal(WaterWord, fake.Words);
-        Assert.Contains(body.GetProperty("meanings").EnumerateArray(), m => m.GetProperty("source").GetString() == "dictionary");
+        var meanings = body.GetProperty("meanings");
+        Assert.Equal("nước", meanings[0].GetProperty("text").GetString());
+        Assert.Equal("dictionary", meanings[0].GetProperty("source").GetString());
+        Assert.Equal("tưới nước", meanings[1].GetProperty("text").GetString());
     }
 
     // BR-LIB-013: the pronunciation is a word thing only.

@@ -62,11 +62,11 @@ public sealed partial class ScandictProvider(HttpClient client) : IWordReference
             .Select(element => Clean(element.TextContent))
             .FirstOrDefault(text => text.StartsWith('/') && text.EndsWith('/')
                 && text.Length <= Items.ItemRules.IpaMax && Items.ItemRules.IsIpa(text));
-        var definitions = new List<string>();
+        var meanings = new List<string>();
         // Short Vietnamese gloss first, followed by the Vietnamese definitions for each sense.
-        AddDefinition(Clean(dictionary.QuerySelector(".dict-top .meaning")?.TextContent));
+        AddMeaning(Clean(dictionary.QuerySelector(".dict-top .meaning")?.TextContent));
         foreach (var span in dictionary.QuerySelectorAll(".gramma > ul > li > span"))
-            AddDefinition(Translation(span.TextContent));
+            AddMeaning(Translation(span.TextContent));
 
         var examples = new List<ReferenceExample>();
         foreach (var item in dictionary.QuerySelectorAll(".examples > ul > li, .gramma .list-dict > li"))
@@ -81,12 +81,12 @@ public sealed partial class ScandictProvider(HttpClient client) : IWordReference
             examples.Add(new ReferenceExample(text, string.IsNullOrEmpty(translated) ? null : translated));
             if (examples.Count == SuggestionService.MaxExamples) break;
         }
-        return new WordReference(british, definitions) { Examples = examples };
+        return new WordReference(british, meanings) { Examples = examples };
 
-        void AddDefinition(string definition)
+        void AddMeaning(string meaning)
         {
-            if (definitions.Count < SuggestionService.MaxMeanings && definition.Length is > 0 and <= Items.ItemRules.MeaningMax
-                && !definitions.Contains(definition, StringComparer.OrdinalIgnoreCase)) definitions.Add(definition);
+            if (meanings.Count < SuggestionService.MaxMeanings && meaning.Length is > 0 and <= Items.ItemRules.MeaningMax
+                && !meanings.Contains(meaning, StringComparer.OrdinalIgnoreCase)) meanings.Add(meaning);
         }
     }
 

@@ -296,6 +296,7 @@ Tối đa 20 ví dụ mỗi mục (đề xuất), kiểm tra ở tầng ứng d�
 - `AddedAt` datetime2(3).
 - Xóa bộ sưu tập chỉ xóa liên kết, không xóa mục (phương án mặc định `Q-05`).
 - Index (`ItemId`) để biết một mục thuộc những bộ sưu tập nào.
+- Giao diện Bộ từ hiện cho gắn các mục loại `Word` trong thư viện cá nhân.
 
 **`library.Tags`**
 
@@ -319,6 +320,7 @@ Tối đa 20 ví dụ mỗi mục (đề xuất), kiểm tra ở tầng ứng d�
 | `Mode` | tinyint | Không | CHECK: 1 = Typing (Vòng 3); 2 = Sentence dành cho Vòng 4 | — |
 | `SourceType` | tinyint | Không | CHECK: 1 = All, 2 = Collection, 3 = Tag | Nguồn câu hỏi |
 | `SourceId` | uniqueidentifier | Có | Bắt buộc khi `SourceType` là 2 hoặc 3 (CHECK) | ID bộ sưu tập hoặc thẻ. Không FK vì khác module |
+| `IsOrdered` | bit | Không | Mặc định 0 | 0 = ngẫu nhiên, 1 = theo thứ tự A–Z |
 | `Status` | tinyint | Không | CHECK: 0 = InProgress, 1 = Completed, 2 = Abandoned | — |
 | `ItemCount`, `CorrectCount` | smallint | Không | 1 ≤ `ItemCount` ≤ 50 (đề xuất); 0 ≤ `CorrectCount` ≤ `ItemCount` | Kết quả phiên |
 | `StartedAt` | datetime2(3) | Không | UTC | — |
@@ -337,6 +339,8 @@ Index (`UserId`, `StartedAt` DESC).
 | `Position` | smallint | Không | UK (`SessionId`, `Position`) | Thứ tự câu hỏi |
 | `PromptSnapshot` | nvarchar(2000) | Không | — | Nghĩa hiển thị cho người dùng, chụp lại lúc tạo phiên |
 | `ExpectedAnswerSnapshot` | nvarchar(1000) | Không | **Không bao giờ trả về client trước khi người dùng nộp đáp án** (`AGENTS.md` §7) | Đáp án dùng để chấm ở server |
+| `PartOfSpeech` | nvarchar(30) | Có | — | Loại từ tại lúc bắt đầu lượt |
+| `Example` | nvarchar(1000) | Có | — | Ví dụ đã che từ cần gõ hoặc bản dịch của ví dụ, nếu có |
 | `SubmittedAnswer` | nvarchar(1000) | Có | — | Câu trả lời của người dùng |
 | `IsCorrect` | bit | Có | Chấm theo `Q-08` | Null khi chưa trả lời |
 | `AnsweredAt` | datetime2(3) | Có | Chỉ ghi được một lần: nộp lại câu đã chấm thì trả về kết quả cũ | Idempotency khi nộp |

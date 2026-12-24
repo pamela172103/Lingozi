@@ -3,6 +3,7 @@
     <UserSecretsId>lingozi-api</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Lingozi.Mongo/Lingozi.Mongo.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
@@ -12,6 +13,7 @@
     <ProjectReference Include="..\Modules\Library\Lingozi.Library\Lingozi.Library.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../Modules/Practice/Lingozi.Practice/Lingozi.Practice.csproj" />
     <InternalsVisibleTo Include="Lingozi.Api.IntegrationTests" />
   </ItemGroup>
 </Project>

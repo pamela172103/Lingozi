@@ -1,6 +1,5 @@
 using Lingozi.Accounts.Email;
 using Lingozi.Accounts.Persistence;
-using Microsoft.EntityFrameworkCore;
 
 namespace Lingozi.Accounts.Authentication;
 
@@ -26,7 +25,7 @@ public sealed record LoginCodeRequestResult(LoginCodeRequestOutcome Outcome, int
 /// Gives the same result whether or not the email has an account (BR-AUTH-007).
 /// </summary>
 public sealed class LoginCodeRequestService(
-    AccountsDbContext db, LoginCodeHasher hasher, EmailOutboxPayload payloads, TimeProvider clock, DevelopmentLoginMode development)
+    IAccountStore store, LoginCodeHasher hasher, EmailOutboxPayload payloads, TimeProvider clock, DevelopmentLoginMode development)
 {
     public const int CodeValidityMinutes = 10;
     public const int MaxCodesPerHour = 5;
@@ -41,39 +40,27 @@ public sealed class LoginCodeRequestService(
 
         if (development.Enabled) return new LoginCodeRequestResult(LoginCodeRequestOutcome.Accepted);
 
-        var strategy = db.Database.CreateExecutionStrategy();
-        return await strategy.ExecuteAsync(async ct =>
+        return await store.WriteAsync(normalized, async ct =>
         {
-            db.ChangeTracker.Clear();
-            await using var transaction = await db.Database.BeginTransactionAsync(ct);
-            await EmailLock.AcquireAsync(db, normalized, ct);
-
             var now = clock.GetUtcNow().UtcDateTime;
-            var recent = await db.EmailLoginCodes
-                .Where(c => c.Email == normalized && c.CreatedAt > now.AddHours(-1))
-                .OrderByDescending(c => c.CreatedAt)
-                .Select(c => c.CreatedAt)
-                .ToListAsync(ct);
+            var recent = await store.RecentCodesAsync(normalized, now.AddHours(-1), ct);
 
-            var wait = RetryAfterSeconds(recent, now);
+            var wait = RetryAfterSeconds(recent.Select(c => c.CreatedAt).ToArray(), now);
             if (wait > 0)
             {
                 return new LoginCodeRequestResult(LoginCodeRequestOutcome.RateLimited, wait);
             }
 
-            await db.EmailLoginCodes
-                .Where(c => c.Email == normalized && c.ConsumedAt == null && c.InvalidatedAt == null)
-                .ExecuteUpdateAsync(s => s.SetProperty(c => c.InvalidatedAt, now), ct);
+            await store.InvalidateCodesAsync(normalized, now, ct);
 
             var code = LoginCodeHasher.GenerateCode();
-            db.EmailLoginCodes.Add(new EmailLoginCode
+            await store.AddCodeAsync(new EmailLoginCode
             {
                 Email = normalized,
                 CodeHmac = hasher.Hash(normalized, code),
                 ExpiresAt = now.AddMinutes(CodeValidityMinutes),
                 CreatedAt = now,
-            });
-            db.EmailOutbox.Add(new EmailOutboxMessage
+            }, new EmailOutboxMessage
             {
                 Type = EmailOutboxType.LoginCode,
                 ToAddress = normalized,
@@ -81,9 +68,7 @@ public sealed class LoginCodeRequestService(
                 Status = EmailOutboxStatus.Pending,
                 NextAttemptAt = now,
                 CreatedAt = now,
-            });
-            await db.SaveChangesAsync(ct);
-            await transaction.CommitAsync(ct);
+            }, ct);
             return new LoginCodeRequestResult(LoginCodeRequestOutcome.Accepted);
         }, cancellationToken);
     }

@@ -23,6 +23,75 @@ namespace Lingozi.Library.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Lingozi.Library.Collections.CollectionItem", b =>
+                {
+                    b.Property<Guid>("CollectionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("CollectionId", "ItemId");
+
+                    b.HasIndex("ItemId");
+
+                    b.HasIndex("CollectionId", "UserId");
+
+                    b.HasIndex("ItemId", "UserId");
+
+                    b.ToTable("CollectionItems", "library");
+                });
+
+            modelBuilder.Entity("Lingozi.Library.Collections.WordCollection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("Collections", "library");
+                });
+
             modelBuilder.Entity("Lingozi.Library.Items.ItemExample", b =>
                 {
                     b.Property<Guid>("Id")
@@ -153,6 +222,23 @@ namespace Lingozi.Library.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Lingozi.Library.Collections.CollectionItem", b =>
+                {
+                    b.HasOne("Lingozi.Library.Collections.WordCollection", null)
+                        .WithMany("Items")
+                        .HasForeignKey("CollectionId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Lingozi.Library.Items.KnowledgeItem", null)
+                        .WithMany()
+                        .HasForeignKey("ItemId", "UserId")
+                        .HasPrincipalKey("Id", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Lingozi.Library.Items.ItemExample", b =>
                 {
                     b.HasOne("Lingozi.Library.Items.KnowledgeItem", null)
@@ -161,6 +247,11 @@ namespace Lingozi.Library.Persistence.Migrations
                         .HasPrincipalKey("Id", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Lingozi.Library.Collections.WordCollection", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Lingozi.Library.Items.KnowledgeItem", b =>

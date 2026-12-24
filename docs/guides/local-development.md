@@ -67,6 +67,20 @@ Kiểm tra migration khớp với model:
 cd apps/api && dotnet ef migrations has-pending-model-changes --project src/Modules/Accounts/Lingozi.Accounts --startup-project src/Modules/Accounts/Lingozi.Accounts --context AccountsDbContext
 ```
 
+Kiểm tra migration của Bộ từ và Luyện gõ. Khi áp dụng thủ công, chạy Accounts trước Library và Practice vì Bộ từ và lượt luyện tham chiếu `accounts.Users`. Development áp dụng migration tự động khi khởi động.
+
+```bash
+cd apps/api
+dotnet ef migrations has-pending-model-changes --project src/Modules/Library/Lingozi.Library --startup-project src/Modules/Library/Lingozi.Library --context LibraryDbContext
+dotnet ef migrations has-pending-model-changes --project src/Modules/Practice/Lingozi.Practice --startup-project src/Modules/Practice/Lingozi.Practice --context PracticeDbContext
+```
+
+Để thử Luyện gõ, thêm một từ có nghĩa vào thư viện Từ vựng rồi chọn **Game** ngay dưới **Ngữ pháp**. Để luyện một nhóm từ, mở **Bộ từ**, tạo bộ, thêm từ đã lưu rồi chọn **Luyện bộ này**. Bài kiểm tra `typing-practice.spec.ts` dùng Mailpit trong CI hoặc mã development khi API development bật đăng nhập bằng mã bất kỳ.
+
+Trước khi bắt đầu, chọn **Nguồn từ vựng** và **Chế độ luyện**. Chế độ **Theo thứ tự A–Z** lấy các từ đầu theo tên trong nguồn đã chọn. Chế độ **Ngẫu nhiên** trộn các từ trong nguồn trước khi lấy số lượng câu. Lượt đang luyện giữ chế độ khi tải lại.
+
+Để nhập nhiều từ, mở **Bộ từ → Thêm nhiều từ**. Chọn bộ đích hoặc bấm **Tạo mới** cạnh ô chọn bộ, sau đó dùng **Thêm dòng** và **Lưu**. Nếu mở từ trang chi tiết bộ, bộ đích đã được chọn sẵn. Form **Thêm từ vựng** cũng dùng nút **Tạo mới** cạnh ô **Bộ từ**. `collection-add-words.spec.ts` kiểm tra luồng tạo bộ trong khi nhập và lưu cả danh sách.
+
 Chạy E2E (cần web, API, SQL Server và Mailpit đang chạy; API chạy với `Auth__RequestCodePerIpPer10Minutes=1000` và `Auth__VerifyCodePerIpPer10Minutes=1000` để test không chạm giới hạn theo IP). Lần đầu cài trình duyệt:
 
 ```bash
@@ -132,7 +146,7 @@ Lần đầu chạy có thể mất vài phút (API build, website biên dịch)
 - Windows PowerShell 5.1 đọc `.ps1` không có BOM theo ANSI: **file script chỉ dùng ký tự ASCII**.
 - Dùng `npx pnpm@10.28.0 ...` thay vì `pnpm` nếu PowerShell chặn corepack.
 - Cookie hoặc bản build cũ làm trang sai hành vi: xóa cookie của `localhost`, dừng hẳn tiến trình cũ rồi chạy lại.
-- Nguồn phiên âm tự động mặc định tắt. Để thử trên máy phát triển, thêm `Pronunciation__Provider=dictionaryapi` vào `.env` rồi chạy lại API; không bật ở môi trường người dùng thật (ADR 0007 chưa Accepted).
+- Development dùng Scandict để gợi ý phiên âm và nghĩa tiếng Việt. Có thể đặt `Pronunciation__Provider=dictionaryapi` để thử riêng phiên âm Anh–Anh rồi chạy lại API.
 - Cảnh báo "A tree hydrated but some attributes..." trong dev do tiện ích trình duyệt (Grammarly) thêm thuộc tính vào `<body>`; không phải lỗi của ứng dụng.
 
 ### Môi trường cloud của Claude Code
@@ -147,13 +161,13 @@ Lần đầu chạy có thể mất vài phút (API build, website biên dịch)
 
 ## Gợi ý từ Scandict
 
-Development dùng `Pronunciation:Provider=scandict` trong `appsettings.Development.json`. Ghi đè bằng `Pronunciation__Provider=none` để tắt, hoặc `dictionaryapi` để dùng nguồn cũ. Production vẫn mặc định `none`; muốn bật Scandict cần đặt `Pronunciation__Provider=scandict`. Không cần API key.
+Development dùng `Pronunciation:Provider=scandict` trong `appsettings.Development.json`. Ghi đè bằng `Pronunciation__Provider=none` để tắt, hoặc `dictionaryapi` để chỉ lấy phiên âm Anh–Anh. Production vẫn mặc định `none`. Cấu hình Scandict dùng `Pronunciation__Provider=scandict` và không cần API key.
 
 Backend gọi HTTPS `https://scandict.com/search-redirect?q=<word>`, theo redirect cùng host tới `/dictionary/...` hoặc `/search`, rồi đọc HTML để lấy IPA Anh–Anh, nghĩa tiếng Việt và tối đa 5 ví dụ kèm bản dịch. Đây là adapter trang công khai, **không phải API JSON chính thức**; `/api/autocomplete` trả 500 khi kiểm tra ngày 2026-11-12. Thay đổi markup của website có thể làm nguồn tạm không khả dụng. Timeout toàn bộ lookup 3 giây, tối đa 3 redirect và giới hạn body 1 MiB; không gửi thông tin tài khoản ra Scandict.
 
 Kiểm tra thủ công: đăng nhập, mở form thêm từ vựng, nhập `abandon`, đợi phiên âm `/əˈbændən/` và nhãn Scandict. Focus ô Nghĩa để chọn dropdown; bấm + Thêm ví dụ rồi focus Câu ví dụ để chọn câu và bản dịch. Có thể sửa mọi nội dung trước khi lưu.
 
-Kiểm tra tự động với website thật (API/SQL Server/Mailpit/web phải chạy, provider là `scandict`):
+Kiểm tra tự động với website thật (API, SQL Server và web đang chạy, provider là `scandict`). Bài kiểm tra dùng mã development nếu được bật, hoặc lấy mã từ Mailpit.
 
 ```bash
 SCANDICT_LIVE_E2E=1 pnpm --filter @lingozi/e2e exec playwright test specs/library-scandict.spec.ts --workers=1

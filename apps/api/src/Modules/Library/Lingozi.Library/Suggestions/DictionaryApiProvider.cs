@@ -5,11 +5,10 @@ namespace Lingozi.Library.Suggestions;
 /// <summary>
 /// dictionaryapi.dev (ADR 0007, option B). Format as observed on 2026-11-11: an array of entries; <c>phonetics[]</c> with
 /// <c>text</c> and <c>audio</c>; the en-GB pronunciation is the one whose audio file name ends with <c>-uk.mp3</c>.
+/// The English-only definitions are omitted from Vietnamese meaning suggestions.
 /// </summary>
 public sealed class DictionaryApiProvider(HttpClient client) : IWordReferenceProvider
 {
-    public const int MaxDefinitions = 5;
-
     public string Name => "dictionaryapi";
 
     public bool Enabled => true;
@@ -36,8 +35,6 @@ public sealed class DictionaryApiProvider(HttpClient client) : IWordReferencePro
             throw new JsonException("Expected an array of entries.");
         }
 
-        string? british = null;
-        var definitions = new List<string>();
         foreach (var entry in document.RootElement.EnumerateArray())
         {
             if (entry.TryGetProperty("phonetics", out var phonetics) && phonetics.ValueKind == JsonValueKind.Array)
@@ -46,34 +43,14 @@ public sealed class DictionaryApiProvider(HttpClient client) : IWordReferencePro
                 {
                     var audio = phonetic.TryGetProperty("audio", out var a) ? a.GetString() ?? string.Empty : string.Empty;
                     var text = phonetic.TryGetProperty("text", out var t) ? t.GetString() : null;
-                    if (british is null && !string.IsNullOrWhiteSpace(text) && audio.EndsWith("-uk.mp3", StringComparison.OrdinalIgnoreCase))
+                    if (!string.IsNullOrWhiteSpace(text) && audio.EndsWith("-uk.mp3", StringComparison.OrdinalIgnoreCase))
                     {
-                        british = text.Trim();
-                    }
-                }
-            }
-
-            if (entry.TryGetProperty("meanings", out var meanings) && meanings.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var meaning in meanings.EnumerateArray())
-                {
-                    if (!meaning.TryGetProperty("definitions", out var defs) || defs.ValueKind != JsonValueKind.Array)
-                    {
-                        continue;
-                    }
-
-                    foreach (var def in defs.EnumerateArray())
-                    {
-                        var definition = def.TryGetProperty("definition", out var d) ? d.GetString() : null;
-                        if (!string.IsNullOrWhiteSpace(definition) && !definitions.Contains(definition.Trim()) && definitions.Count < MaxDefinitions)
-                        {
-                            definitions.Add(definition.Trim());
-                        }
+                        return new WordReference(text.Trim(), []);
                     }
                 }
             }
         }
 
-        return british is null && definitions.Count == 0 ? null : new WordReference(british, definitions);
+        return null;
     }
 }

@@ -29,7 +29,7 @@ it("opens under the focused input, picks by mouse, closes, and stays editable", 
   const input = screen.getByLabelText("Nghĩa");
   expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   fireEvent.focus(input);
-  expect(input).toHaveAttribute("aria-expanded", "true");
+  expect(input).toHaveAttribute("aria-controls", screen.getByRole("listbox", { name: "Gợi ý nghĩa" }).id);
   expect(screen.getByRole("option", { name: /từ bỏ/u })).toHaveTextContent("Từ từ điển");
   fireEvent.mouseDown(screen.getByRole("option", { name: /từ bỏ/u }));
   fireEvent.click(screen.getByRole("option", { name: /từ bỏ/u }));

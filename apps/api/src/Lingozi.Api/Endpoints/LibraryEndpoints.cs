@@ -28,6 +28,14 @@ internal static class LibraryEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
+        group.MapPost("/items/batch", CreateWordBatchAsync)
+            .AddEndpointFilter<ValidateAntiforgeryFilter>()
+            .WithName("CreateVocabularyBatch")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+
         group.MapPut("/items/{id}", UpdateAsync)
             .AddEndpointFilter<ValidateAntiforgeryFilter>()
             .WithName("UpdateKnowledgeItem")
@@ -74,7 +82,7 @@ internal static class LibraryEndpoints
         Guid.Parse(context.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     internal static async Task<IResult> CreateAsync(
-        KnowledgeItemInput? body, KnowledgeItemService service, HttpContext context, CancellationToken cancellationToken)
+        KnowledgeItemInput? body, IKnowledgeItems service, HttpContext context, CancellationToken cancellationToken)
     {
         var result = await service.CreateAsync(CurrentUserId(context), body, cancellationToken);
         return result.Outcome switch
@@ -86,8 +94,17 @@ internal static class LibraryEndpoints
         };
     }
 
+    private static async Task<IResult> CreateWordBatchAsync(
+        WordBatchInput body, IKnowledgeItems service, HttpContext context, CancellationToken cancellationToken)
+    {
+        var result = await service.CreateWordBatchAsync(CurrentUserId(context), body, cancellationToken);
+        if (result.Errors is { } errors) return LibraryProblems.Invalid(errors);
+        if (result.LimitReached) return LibraryProblems.LimitReached();
+        return TypedResults.NoContent();
+    }
+
     internal static async Task<IResult> ListAsync(
-        string? kind, int? page, int? pageSize, KnowledgeItemService service, HttpContext context, CancellationToken cancellationToken)
+        string? kind, int? page, int? pageSize, IKnowledgeItems service, HttpContext context, CancellationToken cancellationToken)
     {
         var errors = new Dictionary<string, string>();
         if (!ItemRules.TryParseKind(kind, out var parsedKind))
@@ -109,7 +126,7 @@ internal static class LibraryEndpoints
     }
 
     internal static async Task<IResult> UpdateAsync(
-        string id, KnowledgeItemInput? body, KnowledgeItemService service, HttpContext context, CancellationToken cancellationToken)
+        string id, KnowledgeItemInput? body, IKnowledgeItems service, HttpContext context, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(id, out var itemId))
         {
@@ -126,7 +143,7 @@ internal static class LibraryEndpoints
         };
     }
 
-    internal static async Task<IResult> DeleteAsync(string id, KnowledgeItemService service, HttpContext context, CancellationToken cancellationToken)
+    internal static async Task<IResult> DeleteAsync(string id, IKnowledgeItems service, HttpContext context, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(id, out var itemId))
         {
@@ -160,7 +177,7 @@ internal static class LibraryEndpoints
     }
 
     internal static async Task<IResult> SimilarAsync(
-        string? kind, string? term, KnowledgeItemService service, HttpContext context, CancellationToken cancellationToken)
+        string? kind, string? term, IKnowledgeItems service, HttpContext context, CancellationToken cancellationToken)
     {
         var errors = new Dictionary<string, string>();
         if (!ItemRules.TryParseKind(kind, out var parsedKind))
@@ -181,7 +198,7 @@ internal static class LibraryEndpoints
         return TypedResults.Ok(await service.FindSimilarAsync(CurrentUserId(context), parsedKind, term, cancellationToken));
     }
 
-    internal static async Task<IResult> GetAsync(string id, KnowledgeItemService service, HttpContext context, CancellationToken cancellationToken)
+    internal static async Task<IResult> GetAsync(string id, IKnowledgeItems service, HttpContext context, CancellationToken cancellationToken)
     {
         // A malformed id is treated like a missing item, with the same body (US-LIB-04 AC-02).
         if (!Guid.TryParse(id, out var itemId))

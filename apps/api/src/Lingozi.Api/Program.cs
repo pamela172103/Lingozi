@@ -4,23 +4,42 @@ using Lingozi.Api.Authentication;
 using Lingozi.Api.Endpoints;
 using Lingozi.Library;
 using Lingozi.Library.Persistence;
+using Lingozi.Practice;
+using Lingozi.Mongo;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("Lingozi");
-if (string.IsNullOrWhiteSpace(connectionString))
+var mongoUri = builder.Configuration.GetConnectionString("MongoDb");
+var provider = builder.Configuration["Database:Provider"] ?? (string.IsNullOrWhiteSpace(mongoUri) ? "SqlServer" : "MongoDb");
+var useMongo = string.Equals(provider, "MongoDb", StringComparison.OrdinalIgnoreCase);
+string? connectionString = null;
+if (useMongo)
 {
-    throw new InvalidOperationException(
-        "Missing connection string 'ConnectionStrings:Lingozi'. Set the ConnectionStrings__Lingozi environment variable (see .env.example).");
+    if (string.IsNullOrWhiteSpace(mongoUri))
+        throw new InvalidOperationException("Set ConnectionStrings__MongoDb for the MongoDb provider.");
+
+    var database = builder.Configuration["Database:MongoName"] ?? "lingozi";
+    builder.Services.AddSingleton(_ => new MongoStorage(mongoUri, database));
+}
+else if (string.Equals(provider, "SqlServer", StringComparison.OrdinalIgnoreCase))
+{
+    connectionString = builder.Configuration.GetConnectionString("Lingozi");
+    if (string.IsNullOrWhiteSpace(connectionString))
+        throw new InvalidOperationException("Set ConnectionStrings__Lingozi for the SqlServer provider.");
+}
+else
+{
+    throw new InvalidOperationException("Database:Provider must be MongoDb or SqlServer.");
 }
 
 builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddAccountsModule(connectionString, builder.Configuration);
 builder.Services.AddLibraryModule(connectionString, builder.Configuration);
+builder.Services.AddPracticeModule(connectionString);
 builder.Services.AddAuthRateLimiting();
 builder.Services.AddSessionCookies();
 builder.Services.AddAuthorization();
@@ -38,25 +57,51 @@ builder.Services.AddAntiforgery(options =>
 // by default; add the reverse proxy addresses in Proxy:TrustedProxies when it runs on another host or container.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
+    if (builder.Configuration.GetValue<bool>("Proxy:ForwardedProtoOnly"))
+    {
+        // Render terminates HTTPS at its ingress. Trust only the scheme here, never a caller-supplied client IP.
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+        return;
+    }
+
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     foreach (var address in builder.Configuration.GetSection("Proxy:TrustedProxies").Get<string[]>() ?? [])
     {
         options.KnownProxies.Add(System.Net.IPAddress.Parse(address));
     }
 });
-builder.Services.AddHealthChecks()
-    .AddDbContextCheck<AccountsDbContext>("database", tags: ["ready"])
-    .AddDbContextCheck<LibraryDbContext>("library-database", tags: ["ready"]);
+var health = builder.Services.AddHealthChecks();
+if (useMongo)
+{
+    health.AddCheck<MongoHealthCheck>("mongodb", tags: ["ready"]);
+}
+else
+{
+    health.AddDbContextCheck<AccountsDbContext>("database", tags: ["ready"])
+        .AddDbContextCheck<LibraryDbContext>("library-database", tags: ["ready"])
+        .AddDbContextCheck<PracticeDbContext>("practice-database", tags: ["ready"]);
+}
 builder.Services.AddSingleton(TimeProvider.System);
 
 var app = builder.Build();
 
-if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
+if (useMongo)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    var ct = app.Lifetime.ApplicationStopping;
+    await AccountsModule.InitializeMongoAccountsAsync(scope.ServiceProvider, ct);
+    await LibraryModule.InitializeMongoLibraryAsync(scope.ServiceProvider, ct);
+    await PracticeModule.InitializeMongoPracticeAsync(scope.ServiceProvider, ct);
+}
+else if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
 {
     await using var scope = app.Services.CreateAsyncScope();
     // Accounts first: the Library migration adds a foreign key to accounts.Users.
     await scope.ServiceProvider.GetRequiredService<AccountsDbContext>().Database.MigrateAsync();
     await scope.ServiceProvider.GetRequiredService<LibraryDbContext>().Database.MigrateAsync();
+    await scope.ServiceProvider.GetRequiredService<PracticeDbContext>().Database.MigrateAsync();
 }
 
 app.UseForwardedHeaders();
@@ -80,6 +125,8 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check 
 app.MapSystemEndpoints();
 app.MapAuthEndpoints();
 app.MapLibraryEndpoints();
+app.MapCollectionEndpoints();
+app.MapPracticeEndpoints();
 
 await app.RunAsync();
 

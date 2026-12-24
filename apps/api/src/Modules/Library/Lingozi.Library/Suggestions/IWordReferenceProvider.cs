@@ -2,8 +2,8 @@ namespace Lingozi.Library.Suggestions;
 
 /// <summary>What an outside source knows about one English word.</summary>
 /// <param name="BritishIpa">Pronunciation explicitly marked as British by the configured source, or null.</param>
-/// <param name="Definitions">Short definitions from the configured source, at most five.</param>
-public sealed record WordReference(string? BritishIpa, IReadOnlyList<string> Definitions)
+/// <param name="VietnameseMeanings">Vietnamese meanings from the configured source, at most five.</param>
+public sealed record WordReference(string? BritishIpa, IReadOnlyList<string> VietnameseMeanings)
 {
     public IReadOnlyList<ReferenceExample> Examples { get; init; } = [];
 }

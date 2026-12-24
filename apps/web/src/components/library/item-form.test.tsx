@@ -22,6 +22,13 @@ function fill(label: RegExp | string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
+const vocabularyCollection = { id: "set-1", name: "Từ cần học" };
+
+function renderVocabularyForm() {
+  renderWithIntl(<ItemForm kind="vocabulary" collections={[vocabularyCollection]} />);
+  fireEvent.change(screen.getByRole("combobox", { name: "Bộ từ" }), { target: { value: vocabularyCollection.id } });
+}
+
 const saved = { kind: "saved", item: { id: "item-1", kind: "word" } };
 const none = { kind: "found", items: [], totalCount: 0 };
 const oldItem = (id: string, term = "Give up") => ({
@@ -44,7 +51,7 @@ describe("ItemForm — vocabulary (W-LIB-08)", () => {
   });
 
   it("has Từ, Phiên âm, Nghĩa, Loại từ, Ví dụ, Ghi chú in that order and marks Từ and Nghĩa as required (AC-01)", () => {
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
 
     const labels = screen
       .getAllByText(/^(Từ|Phiên âm|Nghĩa|Loại từ|Ví dụ|Ghi chú)( \*)?$/u, { selector: "label, h2" })
@@ -56,7 +63,7 @@ describe("ItemForm — vocabulary (W-LIB-08)", () => {
   });
 
   it("offers exactly the nine parts of speech and an empty choice (AC-11)", () => {
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
 
     const options = within(screen.getByLabelText("Loại từ"))
       .getAllByRole("option")
@@ -77,7 +84,7 @@ describe("ItemForm — vocabulary (W-LIB-08)", () => {
 
   it("saves, sends one clientRequestId and goes to the detail page with the saved flag (AC-02)", async () => {
     createItem.mockResolvedValue(saved);
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fill(/^Từ/u, "give up");
     fill(/^Nghĩa/u, "từ bỏ");
     fill("Loại từ", "Động từ");
@@ -91,12 +98,25 @@ describe("ItemForm — vocabulary (W-LIB-08)", () => {
       term: "give up",
       meaning: "từ bỏ",
       partOfSpeech: "Động từ",
+      collectionId: vocabularyCollection.id,
       clientRequestId: expect.stringMatching(/^[0-9a-f-]{36}$/u),
     });
   });
 
+  it("requires an explicit collection before saving a new word", async () => {
+    renderWithIntl(<ItemForm kind="vocabulary" collections={[vocabularyCollection]} />);
+    fill(/^Từ/u, "give up");
+    fill(/^Nghĩa/u, "từ bỏ");
+    fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
+
+    const collection = screen.getByRole("combobox", { name: "Bộ từ" });
+    await waitFor(() => expect(collection).toHaveFocus());
+    expect(collection).toHaveAttribute("aria-invalid", "true");
+    expect(createItem).not.toHaveBeenCalled();
+  });
+
   it("shows 'Vui lòng nhập nghĩa.' for an empty or space-only Nghĩa, does not call the API and focuses it (AC-02)", async () => {
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fill(/^Từ/u, "give up");
     fill(/^Nghĩa/u, "   ");
 
@@ -111,7 +131,7 @@ describe("ItemForm — vocabulary (W-LIB-08)", () => {
   });
 
   it("lists every wrong field in the summary, in form order, with links to them (W-LIB-10)", async () => {
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
 
     fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
 
@@ -125,7 +145,7 @@ describe("ItemForm — vocabulary (W-LIB-08)", () => {
   });
 
   it("adds and removes examples, counts them and stops at 20 (AC-07, W-LIB-10)", () => {
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     expect(screen.getByText("Chưa có ví dụ. Không bắt buộc.")).toBeInTheDocument();
     const add = screen.getByRole("button", { name: "+ Thêm ví dụ" });
 
@@ -141,7 +161,7 @@ describe("ItemForm — vocabulary (W-LIB-08)", () => {
 
   it("drops empty example rows from the request", async () => {
     createItem.mockResolvedValue(saved);
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fill(/^Từ/u, "give up");
     fill(/^Nghĩa/u, "từ bỏ");
     fireEvent.click(screen.getByRole("button", { name: "+ Thêm ví dụ" }));
@@ -157,7 +177,7 @@ describe("ItemForm — vocabulary (W-LIB-08)", () => {
   it("locks the fields and shows a spinner while saving, and ignores a second click (AC-08)", async () => {
     let finish: (value: unknown) => void = () => undefined;
     createItem.mockReturnValue(new Promise((resolve) => (finish = resolve)));
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fill(/^Từ/u, "give up");
     fill(/^Nghĩa/u, "từ bỏ");
 
@@ -174,7 +194,7 @@ describe("ItemForm — vocabulary (W-LIB-08)", () => {
 
   it("shows the 10.000 items limit and keeps what was typed (AC-09, W-LIB-12)", async () => {
     createItem.mockResolvedValue({ kind: "limit" });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fill(/^Từ/u, "give up");
     fill(/^Nghĩa/u, "từ bỏ");
 
@@ -187,7 +207,7 @@ describe("ItemForm — vocabulary (W-LIB-08)", () => {
 
   it("retries a lost connection with the same clientRequestId and keeps the input (W-LIB-12, AC-08)", async () => {
     createItem.mockResolvedValueOnce({ kind: "network-error" }).mockResolvedValueOnce(saved);
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fill(/^Từ/u, "give up");
     fill(/^Nghĩa/u, "từ bỏ");
 
@@ -202,7 +222,7 @@ describe("ItemForm — vocabulary (W-LIB-08)", () => {
 
   it("shows the server's field errors (ERR-LIB-400-01) under the fields", async () => {
     createItem.mockResolvedValue({ kind: "invalid", errors: { term: "tooLong" } });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fill(/^Từ/u, "give up");
     fill(/^Nghĩa/u, "từ bỏ");
 
@@ -213,7 +233,7 @@ describe("ItemForm — vocabulary (W-LIB-08)", () => {
 
   it("sends a signed-out visitor to the sign-in page", async () => {
     createItem.mockResolvedValue({ kind: "unauthorized" });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fill(/^Từ/u, "give up");
     fill(/^Nghĩa/u, "từ bỏ");
 
@@ -283,7 +303,7 @@ describe("ItemForm — similar items (US-LIB-02, W-LIB-13, W-LIB-14)", () => {
   it("asks the same library and the trimmed term before saving (AC-06)", async () => {
     findSimilarItems.mockResolvedValue(none);
     createItem.mockResolvedValue(saved);
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fillWord();
 
     fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
@@ -294,7 +314,7 @@ describe("ItemForm — similar items (US-LIB-02, W-LIB-13, W-LIB-14)", () => {
 
   it("shows the dialog with the existing item and does not save (AC-01)", async () => {
     findSimilarItems.mockResolvedValue({ kind: "found", items: [oldItem("old-1")], totalCount: 1 });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fillWord();
 
     fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
@@ -314,7 +334,7 @@ describe("ItemForm — similar items (US-LIB-02, W-LIB-13, W-LIB-14)", () => {
   it("'Vẫn tạo mục mới' saves a new item with the same clientRequestId (AC-03)", async () => {
     findSimilarItems.mockResolvedValue({ kind: "found", items: [oldItem("old-1")], totalCount: 1 });
     createItem.mockResolvedValue({ kind: "saved", item: { id: "new-1", kind: "word" } });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fillWord();
     fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
     await screen.findByRole("dialog");
@@ -328,7 +348,7 @@ describe("ItemForm — similar items (US-LIB-02, W-LIB-13, W-LIB-14)", () => {
 
   it("'Hủy' and Esc close the dialog and keep the typed values (AC-01)", async () => {
     findSimilarItems.mockResolvedValue({ kind: "found", items: [oldItem("old-1")], totalCount: 1 });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fillWord();
     fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
     await screen.findByRole("dialog");
@@ -346,7 +366,7 @@ describe("ItemForm — similar items (US-LIB-02, W-LIB-13, W-LIB-14)", () => {
 
   it("'Mở mục cũ để bổ sung' opens the existing item (AC-02, detail until US-LIB-05 adds the edit screen)", async () => {
     findSimilarItems.mockResolvedValue({ kind: "found", items: [oldItem("old-1")], totalCount: 1 });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fillWord();
     fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
     const dialog = await screen.findByRole("dialog");
@@ -359,7 +379,7 @@ describe("ItemForm — similar items (US-LIB-02, W-LIB-13, W-LIB-14)", () => {
   it("lists five items and 'và 2 mục khác' when there are seven (AC-05)", async () => {
     const items = Array.from({ length: 5 }, (_, i) => oldItem(`old-${i}`));
     findSimilarItems.mockResolvedValue({ kind: "found", items, totalCount: 7 });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fillWord();
 
     fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
@@ -372,7 +392,7 @@ describe("ItemForm — similar items (US-LIB-02, W-LIB-13, W-LIB-14)", () => {
   it("saves straight away when the lookup fails: the hint never blocks saving", async () => {
     findSimilarItems.mockResolvedValue({ kind: "unavailable" });
     createItem.mockResolvedValue({ kind: "saved", item: { id: "x", kind: "word" } });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fillWord();
 
     fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
@@ -493,7 +513,7 @@ describe("similar-items dialog hands the typed text to the old item (US-LIB-02 A
 
   it("stores the typed values before opening the old item", async () => {
     findSimilarItems.mockResolvedValue({ kind: "found", items: [oldItem("old-1")], totalCount: 1 });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fill(/^Từ/u, "give up");
     fill(/^Nghĩa/u, "bỏ cuộc");
     fireEvent.click(screen.getByRole("button", { name: "Lưu" }));
@@ -529,7 +549,7 @@ describe("ItemForm — pronunciation and meaning suggestions (US-LIB-08, US-LIB-
 
   it("fills the pronunciation from the British source with its label after the user stops typing (AC-01)", async () => {
     findSuggestionsMock.mockResolvedValue(water);
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
 
     fill(/^Từ/u, "water");
 
@@ -540,7 +560,7 @@ describe("ItemForm — pronunciation and meaning suggestions (US-LIB-08, US-LIB-
 
   it("labels Scandict pronunciation and meanings with the actual provider", async () => {
     findSuggestionsMock.mockResolvedValue({ ...water, provider: "scandict" });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fill(/^Từ/u, "abandon");
     await screen.findByDisplayValue("/ˈwɔːtə/");
     expect(screen.getByText("Tự động từ từ điển (Anh-Anh) · Nguồn: Scandict")).toBeInTheDocument();
@@ -552,7 +572,7 @@ describe("ItemForm — pronunciation and meaning suggestions (US-LIB-08, US-LIB-
   it("saves the suggested pronunciation as 'dictionary' and an edited one as 'user' (AC-02, AC-04)", async () => {
     findSuggestionsMock.mockResolvedValue(water);
     createItem.mockResolvedValue({ kind: "saved", item: { id: "w-1", kind: "word" } });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fill(/^Từ/u, "water");
     await screen.findByDisplayValue("/ˈwɔːtə/");
     fill(/^Nghĩa \*$/u, "nước");
@@ -565,7 +585,7 @@ describe("ItemForm — pronunciation and meaning suggestions (US-LIB-08, US-LIB-
   it("an edited suggestion is labelled 'Bạn đã chỉnh sửa' and saved as the user's (AC-02)", async () => {
     findSuggestionsMock.mockResolvedValue(water);
     createItem.mockResolvedValue({ kind: "saved", item: { id: "w-2", kind: "word" } });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fill(/^Từ/u, "water");
     const ipa = await screen.findByDisplayValue("/ˈwɔːtə/");
 
@@ -580,7 +600,7 @@ describe("ItemForm — pronunciation and meaning suggestions (US-LIB-08, US-LIB-
 
   it("a word with no British pronunciation leaves the field empty with a hint, and the user can type it (AC-03)", async () => {
     findSuggestionsMock.mockResolvedValue({ ...water, ipa: null, meanings: [] });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
 
     fill(/^Từ/u, "learn");
 
@@ -590,7 +610,7 @@ describe("ItemForm — pronunciation and meaning suggestions (US-LIB-08, US-LIB-
 
   it("a failing source shows a plain note, not an error, and never blocks the form (AC-06)", async () => {
     findSuggestionsMock.mockResolvedValue({ ...water, ipa: null, sourceAvailable: false, meanings: [] });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
 
     fill(/^Từ/u, "give up");
 
@@ -601,7 +621,7 @@ describe("ItemForm — pronunciation and meaning suggestions (US-LIB-08, US-LIB-
 
   it("with no outside source configured there is no note at all", async () => {
     findSuggestionsMock.mockResolvedValue(noSuggestions);
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
 
     fill(/^Từ/u, "water");
 
@@ -612,7 +632,7 @@ describe("ItemForm — pronunciation and meaning suggestions (US-LIB-08, US-LIB-
 
   it("meaning dropdown shows the source and a click fills the meaning, which stays editable (US-LIB-09 AC-01, AC-02, AC-04)", async () => {
     findSuggestionsMock.mockResolvedValue(water);
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fill(/^Từ/u, "water");
 
     await screen.findByDisplayValue("/ˈwɔːtə/");
@@ -658,7 +678,7 @@ describe("example suggestions", () => {
     findSimilarItems.mockResolvedValue(none);
     createItem.mockReset();
     createItem.mockResolvedValue({ kind: "saved", item: { id: "ex-1", kind: "word" } });
-    renderWithIntl(<ItemForm kind="vocabulary" />);
+    renderVocabularyForm();
     fill(/^Từ/u, "abandon");
     fill(/^Nghĩa \*$/u, "bỏ rơi");
     fireEvent.click(screen.getByRole("button", { name: "+ Thêm ví dụ" }));

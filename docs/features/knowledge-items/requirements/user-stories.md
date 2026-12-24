@@ -15,19 +15,21 @@ Quy ước (cập nhật 2026-11-11): hai thư viện tách riêng, không có b
 Scenario: AC-01 Mỗi thư viện có form riêng
   Given tôi đang ở thư viện "Từ vựng"
   When tôi bấm "Thêm từ vựng"
-  Then tôi thấy form với các ô theo thứ tự: "Từ" (bắt buộc), "Phiên âm", "Nghĩa" (bắt buộc), "Loại từ", "Ví dụ", "Ghi chú"
+  Then tôi thấy form với các ô theo thứ tự: "Từ" (bắt buộc), "Phiên âm", "Nghĩa" (bắt buộc), "Loại từ", "Ví dụ", "Ghi chú", "Bộ từ" (bắt buộc)
   And không có ô "Tên cấu trúc", "Công thức" hay "Ý nghĩa"
   Given tôi đang ở thư viện "Ngữ pháp"
   When tôi bấm "Thêm ngữ pháp"
   Then tôi thấy form với các ô theo thứ tự: "Tên cấu trúc" (bắt buộc), "Công thức" (bắt buộc), "Ý nghĩa", "Ví dụ", "Ghi chú"
   And không có ô "Từ", "Phiên âm", "Nghĩa" hay "Loại từ"
 
-Scenario: AC-02 Từ vựng bắt buộc "Từ" và "Nghĩa"
+Scenario: AC-02 Tạo từ vựng bắt buộc điền "Từ", "Nghĩa" và chọn "Bộ từ"
   Given tôi mở form thêm từ vựng
-  When tôi nhập "Từ" là "give up", "Nghĩa" là "từ bỏ", rồi bấm "Lưu"
-  Then mục được lưu với loại "word", và tôi thấy trang chi tiết từ vựng với thông báo "Đã lưu"
+  When tôi nhập "Từ" là "give up", "Nghĩa" là "từ bỏ", chọn một bộ từ của mình, rồi bấm "Lưu"
+  Then từ được lưu vào bộ đã chọn và tôi thấy trang chi tiết từ vựng với thông báo "Đã lưu"
   When tôi để trống "Nghĩa" hoặc chỉ nhập khoảng trắng, rồi bấm "Lưu"
   Then mục không được lưu và ô "Nghĩa" hiện "Vui lòng nhập nghĩa." (ERR-LIB-400-01)
+  When tôi bấm "Lưu" mà chưa chọn bộ từ
+  Then mục chưa được lưu và ô "Bộ từ" hiện "Vui lòng chọn bộ từ."
 
 Scenario: AC-03 Ngữ pháp bắt buộc "Tên cấu trúc" và "Công thức"
   Given tôi mở form thêm ngữ pháp
@@ -300,9 +302,9 @@ Scenario: AC-01 Gợi ý từ mục của chính tôi
   And ô nghĩa vẫn trống cho tới khi tôi bấm gợi ý
 
 Scenario: AC-02 Gợi ý từ nguồn từ điển
-  Given nguồn trả về nghĩa "to stop trying" cho "give up"
+  Given từ điển Anh–Việt trả về nghĩa "từ bỏ" cho "give up"
   When tôi nhập "give up"
-  Then gợi ý hiện với nhãn "Từ từ điển"
+  Then gợi ý "từ bỏ" hiện với nhãn "Từ từ điển"
 
 Scenario: AC-03 Không gợi ý dữ liệu của người khác
   Given người dùng B đã lưu "give up" với nghĩa "bỏ cuộc"

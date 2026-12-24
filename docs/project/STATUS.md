@@ -1,8 +1,8 @@
 # Trạng thái dự án Lingozi
 
-- Cập nhật: 2026-11-26.
+- Cập nhật: 2026-12-24.
 - Giai đoạn: **Vòng 1 — Lưu được kiến thức của riêng mình** (2026-11-08 → 2026-11-21), đang ở bước ② Thiết kế. Vòng 0 xong phần việc. Xem [lộ trình](../product/roadmap.md) §5.
-- Phiên gần nhất: [Đăng nhập development không Mailpit và hợp nhất main](sessions/2026-11-26-01-development-login-main.md).
+- Phiên gần nhất: [Đưa bản MongoDB lên main](sessions/2026-12-24-01-publish-mongodb-release.md).
 - Đã đọc và gộp 4 commit từ `origin/work` vào `main` theo fast-forward, tới `61514e0`. Bàn giao phiên 05 được lưu cùng commit tài liệu tiếp theo; tra bằng `git log -- docs/project/`.
 
 ## Đã hoàn thành
@@ -36,6 +36,22 @@
 
 - Bàn giao (2026-11-12): đọc `AGENTS.md` §15 (việc chờ chủ dự án, quy ước, bẫy kỹ thuật) và `docs/guides/local-development.md` mục "Xử lý sự cố thường gặp" trước khi làm tiếp.
 
+- Phiên 2026-12-22: triển khai Luyện gõ từ vựng (FEAT-05) từ thư viện cá nhân, có chấm ở API, gợi ý, ví dụ che từ, lưu lượt và danh sách từ sai. Phạm vi hiện tại dùng toàn bộ thư viện Từ vựng. Chọn theo bộ sưu tập/thẻ phụ thuộc FEAT-03. API 163/163, Vitest 131/131, Playwright cho Luyện gõ 2/2 trên desktop và mobile.
+
+- Phiên 2026-12-22 · 02: chuyển lối vào Luyện gõ sang mục **Game** dưới **Ngữ pháp** trên thanh điều hướng. Lượt luyện vẫn mở bằng URL hiện có.
+
+- Phiên 2026-12-22 · 03 triển khai **Bộ từ**. Người học tạo bộ từ, thêm từ đã lưu, rồi luyện với bộ hoặc toàn bộ thư viện.
+
+- Phiên 2026-12-23 · 01 dùng Scandict cho gợi ý nghĩa tiếng Việt. DictionaryAPI cung cấp phiên âm Anh–Anh.
+
+- Phiên 2026-12-23 · 02 yêu cầu chọn một bộ từ cá nhân khi thêm từ mới và lưu liên kết ngay khi tạo.
+
+- Phiên 2026-12-23 · 03 thêm hộp tạo bộ và trang nhập nhiều từ. Có thể tạo bộ trong khi nhập, tự chọn bộ mới và lưu tối đa 50 dòng vào bộ.
+
+- Phiên 2026-12-23 · 04 đặt nút **Tạo mới** cạnh ô chọn bộ khi thêm một hoặc nhiều từ. Biểu mẫu tạo bộ mở khi bấm nút.
+
+- Phiên 2026-12-23 · 05 thêm chế độ **Ngẫu nhiên** và **Theo thứ tự A–Z** cho lượt Gõ từ, dùng với bộ đã chọn hoặc toàn bộ thư viện.
+
 ## Hiện trạng các phần
 
 | Phần | Trạng thái thực tế |
@@ -50,7 +66,7 @@
 
 ## Công việc đang làm và bước tiếp theo
 
-Không có công việc triển khai đang dở. Thứ tự dưới đây là đề xuất để bắt đầu phát triển, chưa phải yêu cầu tính năng đã duyệt.
+Backend MongoDB đã được kiểm thử với replica set cục bộ và có Dockerfile cho Render. Cần cấu hình secret kết nối và quyền mạng rồi xác minh trên Atlas. Xem [ADR 0008](../decisions/0008-mongodb-atlas.md). Thứ tự dưới đây là các công việc dự án đã ghi nhận.
 
 | ID | Trạng thái | Công việc | Đầu ra / điều kiện hoàn thành |
 | --- | --- | --- | --- |

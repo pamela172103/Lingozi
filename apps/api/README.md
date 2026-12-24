@@ -1,6 +1,6 @@
 # API Lingozi
 
-ASP.NET Core Minimal APIs trên .NET 10 LTS (runtime 10.0.14), EF Core 10.0.14, SQL Server 2025 ([ADR 0002](../../docs/decisions/0002-backend-stack.md)). Modular Monolith theo [ADR 0001](../../docs/decisions/0001-system-architecture-and-repo-layout.md).
+ASP.NET Core Minimal APIs trên .NET 10 LTS. Backend hỗ trợ MongoDB Atlas qua MongoDB .NET Driver ([ADR 0008](../../docs/decisions/0008-mongodb-atlas.md)) và cấu hình SQL Server để chạy môi trường cũ ([ADR 0002](../../docs/decisions/0002-backend-stack.md)). Kiến trúc Modular Monolith theo [ADR 0001](../../docs/decisions/0001-system-architecture-and-repo-layout.md).
 
 | Đường dẫn | Nội dung |
 | --- | --- |
@@ -16,6 +16,27 @@ ASP.NET Core Minimal APIs trên .NET 10 LTS (runtime 10.0.14), EF Core 10.0.14, 
 | `GET /api/auth/antiforgery` | Cấp token antiforgery (cookie `XSRF-TOKEN`) |
 | `POST /api/auth/email-code/request` | Gửi mã đăng nhập 6 số tới email (US-AUTH-01) |
 
-- Cấu hình: `ConnectionStrings__Lingozi` và `Auth__LoginCodeHmacKey` (base64, ≥ 32 byte) là bắt buộc; `Auth__RequestCodePerIpPer10Minutes` (mặc định 10); `Email__SmtpHost/SmtpPort/SmtpUseTls/SmtpUsername/SmtpPassword/FromAddress` (không có `SmtpHost` thì thư ở lại trạng thái Pending); `Proxy__TrustedProxies__0…` (địa chỉ reverse proxy được tin khi đọc `X-Forwarded-For`; mặc định chỉ loopback); `Database__ApplyMigrationsOnStartup` (mặc định `false`, Development là `true`).
+- Cấu hình MongoDB gồm `Database__Provider=MongoDb`, `ConnectionStrings__MongoDb` và `Database__MongoName` (mặc định `lingozi`). SQL Server dùng `ConnectionStrings__Lingozi` và `Database__ApplyMigrationsOnStartup` (mặc định `false`, Development là `true`).
+- Đăng nhập cần `Auth__LoginCodeHmacKey` (base64, ≥ 32 byte). Cấu hình gửi mã qua `Email__SmtpHost`, `Email__SmtpPort`, `Email__SmtpUseTls`, `Email__SmtpUsername`, `Email__SmtpPassword` và `Email__FromAddress`. Khi chưa có SMTP, thư chờ trong outbox.
 - Phiên bản gói được quản lý tập trung trong `Directory.Packages.props`, có ghim phụ thuộc gián tiếp để vá lỗ hổng.
 - Lệnh chạy và kiểm tra: xem [hướng dẫn chạy local](../../docs/guides/local-development.md).
+
+## Backend MongoDB Atlas trên Render
+
+| Mục | Giá trị |
+| --- | --- |
+| Language | Docker |
+| Root Directory | `apps/api` |
+| Dockerfile Path | `./Dockerfile` |
+| Health Check Path | `/health/ready` |
+| `Database__Provider` | `MongoDb` |
+| `Database__MongoName` | `lingozi` |
+| `Proxy__ForwardedProtoOnly` | `true` khi HTTPS đi qua ingress Render |
+| `ConnectionStrings__MongoDb` | URI `mongodb+srv://` của Atlas, lưu trong Environment Variables của backend |
+| `Auth__LoginCodeHmacKey` | Secret tạo bằng `openssl rand -base64 32` |
+
+Cho phép địa chỉ kết nối của backend trong Atlas Network Access và cấp quyền `readWrite` cho database user trên database `lingozi`. API tự tạo collection và index khi khởi động. Sau khi health check đạt, đặt `API_ORIGIN` của service web thành URL gốc của backend rồi build lại web.
+
+Nếu backend dùng gói Free của Render, cấu hình SMTP qua một cổng được nhà cung cấp email hỗ trợ và Render cho phép, ví dụ 2525 nếu nhà cung cấp có cổng này. Các cổng 25, 465 và 587 bị chặn trên gói Free. [Giới hạn Render Free](https://render.com/docs/free)
+
+Để thử đầy đủ với MongoDB replica set và Mailpit đang chạy, đặt `MONGO_TEST_API_URL` và `MAILPIT_URL` rồi chạy `pnpm --filter @lingozi/e2e exec playwright test specs/mongo-api.spec.ts --project=desktop-chromium`. Bài kiểm tra dùng mã email thật qua Mailpit.

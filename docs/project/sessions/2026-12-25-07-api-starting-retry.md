@@ -2,7 +2,7 @@
 
 - Mục tiêu: chủ dự án báo trang Từ vựng trên Render hiện "Không tải được thư viện." sau khi deploy.
 - Nhánh và commit nền: `claude/peaceful-dirac-35fhcz`, từ `02bfd51`.
-- Status: PASS ở mức mô phỏng; cần đo lại trên Render sau khi gộp.
+- Status: PASS; đã gộp vào `main` (`c271e77`) và đo lại trên Render.
 
 ## Kết quả
 
@@ -37,6 +37,7 @@ Chỉ thử lại yêu cầu GET, không thử lại thao tác ghi. Yêu cầu �
 
 ## Bàn giao
 
-- Gộp vào `main`, rồi để API ngủ và mở trang bằng trình duyệt để đo lại.
+- Đo trên Render bằng trình duyệt, cả web và API ngủ 18 phút: yêu cầu đầu tiên tới web nhận 502, mở lại sau 3 giây thì trang tự chờ, API dậy ở giây 39 và danh sách hiện ở giây 40,7. Khi đang thức: khoảng 1,2 giây.
+- Trang 502 đầu tiên là của Render khi máy chủ web ngủ, code của Lingozi chưa chạy nên không xử lý được.
 - Lệnh gọi từ trình duyệt (gợi ý, lưu) chưa tự thử lại.
 - Thay đổi đi cùng commit của phiên này.

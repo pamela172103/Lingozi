@@ -61,3 +61,4 @@ Thêm liên kết nhật ký mới vào danh sách này sau mỗi phiên.
 - [2026-12-25 · 01 · Trang chủ dẫn vào thư viện](2026-12-25-01-home-page-redirect.md).
 - [2026-12-25 · 02 · Đăng nhập demo không cần email](2026-12-25-02-demo-sign-in.md).
 - [2026-12-25 · 03 · Gợi ý từ điển nhanh hơn](2026-12-25-03-faster-suggestions.md).
+- [2026-12-25 · 04 · Gợi ý nghĩa theo loại từ chính](2026-12-25-04-main-part-of-speech-meanings.md).

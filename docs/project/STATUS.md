@@ -2,7 +2,7 @@
 
 - Cập nhật: 2026-12-25.
 - Giai đoạn: **Vòng 1 — Lưu được kiến thức của riêng mình** (2026-11-08 → 2026-11-21), đang ở bước ② Thiết kế. Vòng 0 xong phần việc. Xem [lộ trình](../product/roadmap.md) §5.
-- Phiên gần nhất: [Gợi ý từ điển nhanh hơn](sessions/2026-12-25-03-faster-suggestions.md).
+- Phiên gần nhất: [Gợi ý nghĩa theo loại từ chính](sessions/2026-12-25-04-main-part-of-speech-meanings.md).
 - Đã đọc và gộp 4 commit từ `origin/work` vào `main` theo fast-forward, tới `61514e0`. Bàn giao phiên 05 được lưu cùng commit tài liệu tiếp theo; tra bằng `git log -- docs/project/`.
 
 ## Đã hoàn thành
@@ -57,6 +57,8 @@
 - Phiên 2026-12-25 · 02: thêm `Auth__AllowAnyCodeForDemo` (mặc định tắt) để demo trên Render khi chưa có SMTP. **Phải tắt trước khi có người dùng thật** và khi MAIL-01 xong.
 
 - Phiên 2026-12-25 · 03: gợi ý từ điển tra ngay khi rời ô "Từ", chờ 250 ms thay vì 500 ms, và nhớ tạm kết quả trong RAM. Render dùng nguồn `scandict`; điều khoản nguồn chưa xác nhận.
+
+- Phiên 2026-12-25 · 04: gợi ý nghĩa ưu tiên loại từ chính của từ. Scandict thiếu nghĩa ngắn cho nhiều danh từ; chờ quyết định thêm nguồn.
 
 ## Hiện trạng các phần
 

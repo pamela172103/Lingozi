@@ -32,6 +32,27 @@ public sealed class ScandictProviderTests
         Assert.Equal(new ReferenceExample("To abandon a hope", "Từ bỏ hy vọng"), reference.Examples[1]);
     }
 
+    // Shape of the public "mouse" page observed on 2026-12-25: a noun whose verb senses and verb gloss come first.
+    private static string PageWithTwoParts(string title) => $"""
+        <div id="dictionary">
+          <div class="dict-top"><h1>Mouse <span>( {title} )</span> <span class="cert">a1</span> <span class="meaning">rình bắt</span></h1></div>
+          <div class="gramma"><h2>Ngữ pháp</h2>
+            <p><b class="verb title-gramma">verb</b></p><ul><li>To go stealthily <span>( đi lén lút )</span></li></ul>
+            <p><b class="noun title-gramma">noun</b></p><ul>
+              <li>Small rodent <span>( loài gặm nhấm nhỏ )</span></li><li>Quiet person <span>( người rụt rè )</span></li>
+              <li>Device <span>( thiết bị điều khiển con trỏ )</span></li><li>Bruise <span>( vết bầm )</span></li></ul></div>
+        </div>
+        """;
+    private static readonly string[] NounFirst = ["loài gặm nhấm nhỏ", "người rụt rè", "thiết bị điều khiển con trỏ", "rình bắt", "vết bầm"];
+    private static readonly string[] VerbFirst = ["rình bắt", "đi lén lút", "loài gặm nhấm nhỏ", "người rụt rè", "thiết bị điều khiển con trỏ"];
+
+    [Fact]
+    public void SensesOfTheMainPartOfSpeechComeFirst()
+    {
+        Assert.Equal(NounFirst, ScandictProvider.Parse(PageWithTwoParts("Noun - Danh từ"))!.VietnameseMeanings);
+        Assert.Equal(VerbFirst, ScandictProvider.Parse(PageWithTwoParts("Verb - Động từ"))!.VietnameseMeanings);
+    }
+
     [Fact]
     public void DoesNotUseAmericanPronunciationOrUnrelatedTranslations()
     {

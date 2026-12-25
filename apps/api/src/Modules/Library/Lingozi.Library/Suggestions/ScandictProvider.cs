@@ -12,6 +12,9 @@ public sealed partial class ScandictProvider(HttpClient client) : IWordReference
     public bool Enabled => true;
     private const int MaxBodyBytes = 1_048_576;
 
+    /// <summary>Main-sense definitions shown before a short gloss that may belong to another part of speech.</summary>
+    private const int DefinitionsBeforeDoubtfulGloss = 3;
+
     public async Task<WordReference?> LookupAsync(string word, CancellationToken cancellationToken)
     {
         var uri = new Uri($"https://scandict.com/search-redirect?q={Uri.EscapeDataString(word)}");
@@ -63,10 +66,18 @@ public sealed partial class ScandictProvider(HttpClient client) : IWordReference
             .FirstOrDefault(text => text.StartsWith('/') && text.EndsWith('/')
                 && text.Length <= Items.ItemRules.IpaMax && Items.ItemRules.IsIpa(text));
         var meanings = new List<string>();
-        // Short Vietnamese gloss first, followed by the Vietnamese definitions for each sense.
-        AddMeaning(Clean(dictionary.QuerySelector(".dict-top .meaning")?.TextContent));
-        foreach (var span in dictionary.QuerySelectorAll(".gramma > ul > li > span"))
-            AddMeaning(Translation(span.TextContent));
+        // Scandict names the word's main part of speech in the title, but lists verb senses first and often takes the short gloss
+        // from the verb ("mouse" is a noun, its gloss is "Rình bắt đến cùng..."). Senses of the main part of speech go first.
+        var gloss = Clean(dictionary.QuerySelector(".dict-top .meaning")?.TextContent);
+        var mainPart = MainPartOfSpeech(dictionary);
+        var senses = dictionary.QuerySelectorAll(".gramma > ul > li > span")
+            .Select(span => (Part: PartOfSpeech(span), Text: Translation(span.TextContent))).ToList();
+        var main = senses.Where(sense => sense.Part == mainPart).Select(sense => sense.Text).ToList();
+        var others = senses.Where(sense => sense.Part != mainPart).Select(sense => sense.Text).ToList();
+        var glossIsDoubtful = main.Count > 0 && others.Count > 0 && mainPart is not (null or "verb");
+        var beforeGloss = glossIsDoubtful ? DefinitionsBeforeDoubtfulGloss : 0;
+        foreach (var meaning in main.Take(beforeGloss).Append(gloss).Concat(main.Skip(beforeGloss)).Concat(others))
+            AddMeaning(meaning);
 
         var examples = new List<ReferenceExample>();
         foreach (var item in dictionary.QuerySelectorAll(".examples > ul > li, .gramma .list-dict > li"))
@@ -90,6 +101,16 @@ public sealed partial class ScandictProvider(HttpClient client) : IWordReference
         }
     }
 
+    /// <summary>"( Noun - Danh từ )" in the page title gives "noun"; null when the title does not say.</summary>
+    private static string? MainPartOfSpeech(IElement dictionary) =>
+        dictionary.QuerySelectorAll(".dict-top h1 > span").Select(span => TitlePart().Match(span.TextContent))
+            .FirstOrDefault(match => match.Success)?.Groups[1].Value.ToLowerInvariant();
+
+    /// <summary>The heading just above the list a sense belongs to, e.g. "noun".</summary>
+    private static string? PartOfSpeech(IElement sense) =>
+        sense.Closest(".gramma > ul")?.PreviousElementSibling?.QuerySelector(".title-gramma") is { } heading
+            ? Clean(heading.TextContent).ToLowerInvariant() : null;
+
     private static string Translation(string text)
     {
         var clean = Clean(text);
@@ -97,6 +118,9 @@ public sealed partial class ScandictProvider(HttpClient client) : IWordReference
     }
 
     private static string Clean(string? text) => Whitespace().Replace(text ?? string.Empty, " ").Trim();
+
+    [GeneratedRegex(@"^\s*\(\s*([A-Za-z]+)\s*-")]
+    private static partial Regex TitlePart();
 
     [GeneratedRegex(@"\s+")]
     private static partial Regex Whitespace();

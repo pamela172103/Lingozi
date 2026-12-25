@@ -76,3 +76,12 @@ Mỗi module là **một project** chứa đủ domain, application, persistence
 
 - Đã tạo: `Lingozi.Api`, module `Lingozi.Accounts` (`AccountsDbContext`, schema `accounts`), `tests/Lingozi.Api.IntegrationTests`. Frontend và E2E dùng pnpm workspace (`pnpm-workspace.yaml` ở gốc repo).
 - **Chưa tạo**: `Lingozi.SharedKernel`, các project `*.Contracts`, `Lingozi.Architecture.Tests`, các module `Library`, `Practice`, `Personalization`. Chúng sẽ được tạo khi có code thật cần đến (Vòng 1 trở đi), để không sinh project rỗng. Test kiến trúc được thêm khi có từ hai module trở lên. Cấu trúc trong ADR này không thay đổi.
+
+## Bổ sung 2026-12-25 — trình duyệt đánh thức API
+
+Chủ dự án đồng ý một ngoại lệ cho quy tắc "trình duyệt chỉ nói chuyện với web". API gói miễn phí của Render ngủ sau khoảng 15 phút, và yêu cầu từ máy chủ web không đánh thức được nó (đo trên trang thật: 198 giây vẫn 502; gọi từ bên ngoài thì dậy sau 20,5 giây).
+
+- Khi mở trang, và ở thao tác đầu tiên sau 10 phút, trình duyệt gọi thẳng `GET /health/live` của API. API vừa ngủ dậy thì trang tự làm mới.
+- Không gửi cookie, referrer hay dữ liệu người dùng. CORS chỉ mở cho đúng địa chỉ này; mọi `/api/*` vẫn đi qua web.
+- Địa chỉ công khai của API xuất hiện trong trang. Đây không phải bí mật.
+- Tắt khi `API_ORIGIN` là `localhost`. Bỏ phần này được khi API chạy ở gói không ngủ.

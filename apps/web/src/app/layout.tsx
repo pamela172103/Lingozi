@@ -4,6 +4,9 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
+import { ApiWaker } from "@/components/api-waker";
+import { getApiOrigin } from "@/lib/api-origin";
+import { wakeUrl } from "@/lib/wake-api";
 import "./globals.css";
 
 // Self-hosted at build time by next/font; variables match tokens.css (--lz-font-family-*).
@@ -27,6 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const locale = await getLocale();
+  const apiWakeUrl = wakeUrl(getApiOrigin());
   // Theme and decoration mode come from personalization.UserPreferences once FEAT-07 exists (design-system §2).
   return (
     <html
@@ -36,6 +40,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       className={`${beVietnamPro.variable} ${playfairDisplay.variable}`}
     >
       <body>
+        {apiWakeUrl && <ApiWaker url={apiWakeUrl} />}
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
       </body>
     </html>

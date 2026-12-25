@@ -72,6 +72,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
         options.KnownProxies.Add(System.Net.IPAddress.Parse(address));
     }
 });
+builder.Services.AddCors();
 var health = builder.Services.AddHealthChecks();
 if (useMongo)
 {
@@ -112,6 +113,7 @@ if (app.Configuration.GetValue<bool>("Auth:AllowAnyCodeForDemo"))
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseCors(); // No default policy: only endpoints that ask for CORS get it.
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -125,7 +127,9 @@ else
     app.UseHsts();
 }
 
-app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false })
+    // The browser calls this one address directly, without cookies, to wake a sleeping instance (ADR 0001, 2026-12-25).
+    .RequireCors(policy => policy.AllowAnyOrigin().WithMethods("GET"));
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 app.MapSystemEndpoints();
 app.MapAuthEndpoints();

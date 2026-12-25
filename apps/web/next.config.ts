@@ -8,7 +8,7 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
-  // The browser only ever talks to this origin; /api/* is proxied to ASP.NET Core (ADR 0001, ADR 0004).
+  // The browser talks to this origin, except to wake the API (components/api-waker.tsx); /api/* is proxied to ASP.NET Core (ADR 0001, ADR 0004).
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${getApiOrigin()}/api/:path*` }];
   },

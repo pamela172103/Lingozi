@@ -31,6 +31,21 @@ public sealed class SystemStatusTests(SqlServerApiFactory factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
+    // ADR 0001 (2026-12-25): the browser may call only the live check directly, to wake a sleeping API.
+    [Fact]
+    public async Task OnlyTheLiveCheckCanBeReadFromAnotherOrigin()
+    {
+        using var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add("Origin", "https://web.test");
+
+        using var live = await client.GetAsync(new Uri("/health/live", UriKind.Relative), TestContext.Current.CancellationToken);
+        using var status = await client.GetAsync(new Uri("/api/system/status", UriKind.Relative), TestContext.Current.CancellationToken);
+
+        Assert.Equal("*", Assert.Single(live.Headers.GetValues("Access-Control-Allow-Origin")));
+        Assert.False(live.Headers.Contains("Access-Control-Allow-Credentials"));
+        Assert.False(status.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
     [Fact]
     public async Task MigrationCreatesDataProtectionKeyTableInAccountsSchema()
     {

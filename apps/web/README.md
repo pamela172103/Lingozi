@@ -2,7 +2,7 @@
 
 Next.js 16.4.5 (App Router), React 19.3.1, TypeScript 6.0.3 strict, Tailwind CSS 4.3.5, next-intl 4.14.9 ([ADR 0003](../../docs/decisions/0003-frontend-stack.md)).
 
-Hiện có: trang "Trạng thái hệ thống" (Vòng 0) và, từ US-AUTH-01, trang `/auth/login` (nhập email, nhận mã) và `/auth/code` (màn "Nhập mã", chưa xác nhận được mã vì thuộc US-AUTH-02), dựng theo ảnh Figma trong `docs/features/accounts/design-assets/`.
+Hiện có: trang "Trạng thái hệ thống" tại `/status` (Vòng 0; trang chủ `/` dẫn vào thư viện) và, từ US-AUTH-01, trang `/auth/login` (nhập email, nhận mã) và `/auth/code` (màn "Nhập mã", chưa xác nhận được mã vì thuộc US-AUTH-02), dựng theo ảnh Figma trong `docs/features/accounts/design-assets/`.
 
 | Đường dẫn               | Nội dung                                                                  |
 | ----------------------- | ------------------------------------------------------------------------- |

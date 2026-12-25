@@ -1,8 +1,8 @@
 # Trạng thái dự án Lingozi
 
-- Cập nhật: 2026-12-24.
+- Cập nhật: 2026-12-25.
 - Giai đoạn: **Vòng 1 — Lưu được kiến thức của riêng mình** (2026-11-08 → 2026-11-21), đang ở bước ② Thiết kế. Vòng 0 xong phần việc. Xem [lộ trình](../product/roadmap.md) §5.
-- Phiên gần nhất: [Đưa bản MongoDB lên main](sessions/2026-12-24-01-publish-mongodb-release.md).
+- Phiên gần nhất: [Trang chủ dẫn vào thư viện](sessions/2026-12-25-01-home-page-redirect.md).
 - Đã đọc và gộp 4 commit từ `origin/work` vào `main` theo fast-forward, tới `61514e0`. Bàn giao phiên 05 được lưu cùng commit tài liệu tiếp theo; tra bằng `git log -- docs/project/`.
 
 ## Đã hoàn thành
@@ -52,6 +52,8 @@
 
 - Phiên 2026-12-23 · 05 thêm chế độ **Ngẫu nhiên** và **Theo thứ tự A–Z** cho lượt Gõ từ, dùng với bộ đã chọn hoặc toàn bộ thư viện.
 
+- Phiên 2026-12-25 · 01: web, API và MongoDB Atlas trên Render đã kết nối. Trang chủ dẫn vào thư viện; trang trạng thái ở `/status`. Còn cần xác minh gửi mã đăng nhập qua SMTP trên Render.
+
 ## Hiện trạng các phần
 
 | Phần | Trạng thái thực tế |
@@ -66,7 +68,7 @@
 
 ## Công việc đang làm và bước tiếp theo
 
-Backend MongoDB đã được kiểm thử với replica set cục bộ và có Dockerfile cho Render. Cần cấu hình secret kết nối và quyền mạng rồi xác minh trên Atlas. Xem [ADR 0008](../decisions/0008-mongodb-atlas.md). Thứ tự dưới đây là các công việc dự án đã ghi nhận.
+Backend MongoDB đã được kiểm thử với replica set cục bộ và có Dockerfile cho Render. Bản trên Render đã kết nối Atlas (2026-12-25); còn cần xác minh đăng nhập qua email. Xem [ADR 0008](../decisions/0008-mongodb-atlas.md). Thứ tự dưới đây là các công việc dự án đã ghi nhận.
 
 | ID | Trạng thái | Công việc | Đầu ra / điều kiện hoàn thành |
 | --- | --- | --- | --- |

@@ -62,7 +62,7 @@
 
 - Phiên 2026-12-25 · 05: ô "Loại từ" đứng dưới "Phiên âm"; gợi ý nghĩa lọc theo loại từ đã chọn.
 - Phiên 2026-12-25 · 06: gợi ý nghĩa ngắn từ dữ liệu Langle đi kèm API; Scandict giữ phiên âm và ví dụ.
-- Phiên 2026-12-25 · 07: trang thư viện tự thử lại khi API đang khởi động.
+- Phiên 2026-12-25 · 07: trang thư viện tự thử lại khi API đang khởi động; API ngủ trên Render thì web không đánh thức được, chờ chủ dự án chọn cách xử lý.
 
 ## Hiện trạng các phần
 

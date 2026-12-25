@@ -78,3 +78,7 @@ Chủ dự án yêu cầu dùng `scandict.com` lấy phiên âm, nghĩa và ví 
 Quan sát thực tế: `GET /api/autocomplete?q=abandon` trả 500; `GET /search-redirect?q=abandon` chuyển tới `/dictionary/abandon-o2Qj3`, trả HTML có IPA Anh–Anh, nghĩa Việt và ví dụ song ngữ. Không tìm thấy API JSON công khai cho dữ liệu chi tiết trong các tài nguyên đã kiểm tra. Implementation đọc HTML công khai bằng AngleSharp, không thực thi script và không tải subresource. Giới hạn 1 MiB, timeout 3 giây, chỉ theo tối đa 3 redirect HTTPS cùng host tới trang tra từ/tìm kiếm. Chỉ gửi từ cần tra; lỗi nguồn không chặn nhập tay/lưu mục.
 
 Bằng chứng: tra thật `abandon`, `water`, từ không có; parser/HTTP tests; E2E desktop/mobile nhận nguồn thật, chọn nghĩa/ví dụ, sửa, lưu và tải lại từ SQL Server. Đây là bằng chứng hành vi hiện tại; không mô tả adapter HTML là API JSON chính thức hoặc cam kết giao diện website ổn định. Không thêm cache, không thực hiện crawl hàng loạt. Cột IPA hiện chỉ lưu dictionary/user nên tên provider chỉ chính xác ở response gợi ý mới; màn chi tiết dùng nhãn nguồn chung.
+
+## Bổ sung 2026-12-25 — nhớ tạm kết quả tra trong bộ nhớ
+
+Chủ dự án yêu cầu gợi ý hiện nhanh hơn. API nhớ kết quả tra trong RAM của tiến trình tối đa 1 giờ và 2.000 từ (`WordReferenceCache`), không ghi vào database, không gắn với người dùng và mất khi khởi động lại. Kết quả "không có từ này" cũng được nhớ; lỗi và timeout thì không. Quyết định này thay câu "Không thêm cache" ở bổ sung 2026-11-12. Điều khoản của nguồn từ điển vẫn chưa được xác nhận.

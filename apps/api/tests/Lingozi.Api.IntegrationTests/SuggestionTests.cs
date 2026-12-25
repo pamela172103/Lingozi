@@ -17,6 +17,7 @@ public sealed class SuggestionTests(SqlServerApiFactory factory)
     private static readonly string[] OwnMeanings = ["ngừng cố gắng", "từ bỏ"];
     private static readonly string[] StrangerMeanings = ["bỏ cuộc"];
     private static readonly string[] WaterWord = ["water"];
+    private static readonly string[] CachedWords = ["water", "water", "nosuchword"];
 
     private static string Query(string kind, string term) => $"/api/library/suggestions?kind={kind}&term={Uri.EscapeDataString(term)}";
 
@@ -133,6 +134,34 @@ public sealed class SuggestionTests(SqlServerApiFactory factory)
         Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(10));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.False((await response.JsonAsync()).GetProperty("sourceAvailable").GetBoolean());
+    }
+
+    // ADR 0007: answers (also "not found") are remembered in memory; failures are asked again.
+    [Fact]
+    public async Task RepeatedWordAsksTheSourceOnceButAFailureIsRetried()
+    {
+        var failing = true;
+        var fake = new FakeWordReferenceProvider
+        {
+            Behaviour = (word, _) => word == "nosuchword" ? Task.FromResult<WordReference?>(null)
+                : failing ? throw new HttpRequestException("down") : Task.FromResult<WordReference?>(Water),
+        };
+        using var app = With(fake);
+        var client = await SignedInClient.CreateAsync(app);
+        var other = await SignedInClient.CreateAsync(app);
+
+        using (var failed = await client.SendAsync(HttpMethod.Get, Query("word", "water"), null))
+            Assert.False((await failed.JsonAsync()).GetProperty("sourceAvailable").GetBoolean());
+        failing = false;
+        foreach (var caller in new[] { client, other })
+        {
+            using var found = await caller.SendAsync(HttpMethod.Get, Query("word", "Water"), null);
+            Assert.Equal("/ˈwɔːtə/", (await found.JsonAsync()).GetProperty("ipa").GetProperty("value").GetString());
+            using var unknown = await caller.SendAsync(HttpMethod.Get, Query("word", "nosuchword"), null);
+            Assert.True((await unknown.JsonAsync()).GetProperty("sourceAvailable").GetBoolean());
+        }
+
+        Assert.Equal(CachedWords, fake.Words);
     }
 
     // Configuration off (default): no request leaves the server, and the response says so.

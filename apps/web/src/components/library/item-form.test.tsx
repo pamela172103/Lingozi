@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 import { renderWithIntl } from "@/test/intl";
 import type { ItemDetail } from "@/lib/library/types";
@@ -556,6 +556,25 @@ describe("ItemForm — pronunciation and meaning suggestions (US-LIB-08, US-LIB-
     expect(await screen.findByDisplayValue("/ˈwɔːtə/")).toBeInTheDocument();
     expect(screen.getByText("Tự động từ từ điển (Anh-Anh) · Nguồn: Wiktionary, CC BY-SA 3.0")).toBeInTheDocument();
     expect(findSuggestionsMock).toHaveBeenCalledWith("word", "water", expect.any(AbortSignal));
+  });
+
+  it("looks the word up at once when the user leaves the field, and only once (AC-01)", async () => {
+    vi.useFakeTimers();
+    try {
+      findSuggestionsMock.mockResolvedValue(water);
+      renderVocabularyForm();
+      fill(/^Từ/u, "water");
+      expect(findSuggestionsMock).not.toHaveBeenCalled();
+
+      fireEvent.blur(screen.getByLabelText(/^Từ/u));
+      expect(findSuggestionsMock).toHaveBeenCalledTimes(1);
+
+      await act(() => vi.advanceTimersByTimeAsync(1000));
+      expect(findSuggestionsMock).toHaveBeenCalledTimes(1);
+      expect(screen.getByDisplayValue("/ˈwɔːtə/")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("labels Scandict pronunciation and meanings with the actual provider", async () => {

@@ -410,7 +410,7 @@ def ipa_fragment(ipa, tag=None, help=None, error=None):
 
 
 @screen("W-LIB-27", F, "Ô phiên âm: tự điền từ nguồn", [
-    "Gọi nguồn khi rời ô \"Từ\" hoặc sau 500 ms không gõ; chỉ điền khi nguồn có phiên âm Anh-Anh (file audio `-uk`). Chỉ có ở form từ vựng.",
+    "Gọi nguồn khi rời ô \"Từ\" hoặc sau 250 ms không gõ; chỉ điền khi nguồn có phiên âm Anh-Anh (file audio `-uk`). Chỉ có ở form từ vựng.",
     "Hiện nhãn nguồn bằng chữ và ghi nguồn bắt buộc theo giấy phép; lưu không sửa gì thì `ipaSource` là `dictionary`.",
 ])
 def w27():

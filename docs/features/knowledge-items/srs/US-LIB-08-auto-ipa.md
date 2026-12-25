@@ -67,7 +67,7 @@ _Skill `user-flow`: màn hình và chuyển đổi, kèm các trạng thái giao
 
 ```mermaid
 flowchart TD
-    A[Mở form thêm từ vựng, nhập Từ] --> B{Rời ô Từ hoặc 500 ms}
+    A[Mở form thêm từ vựng, nhập Từ] --> B{Rời ô Từ hoặc 250 ms}
     B --> C[GET /suggestions?term&kind=word]
     C --> D{Có phiên âm Anh-Anh?}
     D -- Có --> E[Điền phiên âm, nhãn Tự động]
@@ -155,7 +155,7 @@ _Skill `ac`. Văn bản Gherkin trùng với [user story](../requirements/user-s
 ```gherkin
 Scenario: AC-01 Tự điền phiên âm Anh-Anh
   Given tôi mở form thêm từ vựng và nhập "water"
-  When tôi rời ô "Từ" (hoặc sau 500 ms không gõ)
+  When tôi rời ô "Từ" (hoặc sau 250 ms không gõ)
   Then ô "Phiên âm" được điền "/ˈwɔːtə/" với nhãn "Tự động từ điển (Anh-Anh)" và "Nguồn: Wiktionary, CC BY-SA 3.0"
   And tôi có thể lưu mà không sửa gì
 
@@ -219,7 +219,7 @@ _Wireframe mức thấp (khung xám, đúng bố cục màn hình thật) vẽ b
 
 ![W-LIB-27 Ô phiên âm: tự điền từ nguồn](../wireframes/W-LIB-27.svg)
 
-- Gọi nguồn khi rời ô "Từ" hoặc sau 500 ms không gõ; chỉ điền khi nguồn có phiên âm Anh-Anh (file audio `-uk`). Chỉ có ở form từ vựng.
+- Gọi nguồn khi rời ô "Từ" hoặc sau 250 ms không gõ; chỉ điền khi nguồn có phiên âm Anh-Anh (file audio `-uk`). Chỉ có ở form từ vựng.
 - Hiện nhãn nguồn bằng chữ và ghi nguồn bắt buộc theo giấy phép; lưu không sửa gì thì `ipaSource` là `dictionary`.
 
 ### W-LIB-28 — Ô phiên âm: người dùng sửa hoặc tự nhập

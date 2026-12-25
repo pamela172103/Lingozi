@@ -245,7 +245,7 @@ Phụ thuộc: nguồn từ điển chưa được chọn (ADR 0007). Trạng th
 ```gherkin
 Scenario: AC-01 Tự điền phiên âm Anh-Anh
   Given tôi mở form thêm từ vựng và nhập "water"
-  When tôi rời ô "Từ" (hoặc sau 500 ms không gõ)
+  When tôi rời ô "Từ" (hoặc sau 250 ms không gõ)
   Then ô "Phiên âm" được điền "/ˈwɔːtə/" với nhãn "Tự động từ điển (Anh-Anh)" và "Nguồn: Wiktionary, CC BY-SA 3.0"
   And tôi có thể lưu mà không sửa gì
 

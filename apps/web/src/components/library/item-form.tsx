@@ -210,7 +210,7 @@ export function ItemForm({
 
   // US-LIB-08 and US-LIB-09. The suggested pronunciation is shown in the field until the user edits it; it is not stored in `values`,
   // so the form always submits exactly what it shows (BR-LIB-013).
-  const suggestions = useSuggestions(API_KIND[kind], values.term);
+  const [suggestions, lookupNow] = useSuggestions(API_KIND[kind], values.term);
   const [ipaEdited, setIpaEdited] = useState(false);
   const autoIpa = !editing && !ipaEdited && suggestions?.ipa ? suggestions.ipa.value : null;
   const ipaShown = autoIpa ?? values.ipa;
@@ -428,6 +428,7 @@ export function ItemForm({
               if (name === "ipa") setIpaEdited(true);
               set(name, e.target.value);
             }}
+            onBlur={name === "term" ? lookupNow : undefined}
             className={`${inputClass} ${mono ? "font-mono" : ""} ${invalid ? "border-danger" : "border-border-strong"}`}
           />
         )}

@@ -159,7 +159,7 @@ Trước khi kết thúc mỗi phiên làm việc:
 - **ADR 0007 (nguồn phiên âm và gợi ý nghĩa) còn `Proposed`.** Nguồn ngoài (`dictionaryapi.dev`) chỉ bật được bằng `Pronunciation__Provider=dictionaryapi`; **mặc định `none` và không được bật cho người dùng thật** cho tới khi chủ dự án xử lý điều khoản, giấy phép CC BY-SA 3.0 (share-alike) và độ phủ. Không viết test tự động gọi dịch vụ thật; test dùng `FakeWordReferenceProvider`. Không ghi US-LIB-08 là "hoạt động".
 - **ERD:** thêm cột `NormalizedTermHash` (index 1000 ký tự nvarchar vượt 1700 byte) đã làm nhưng **chờ xác nhận**; cột `Source` của `KnowledgeItems` chưa tạo, chờ quyết định bỏ hẳn.
 - **Thiết kế FEAT-02 v0.5** (hai thư viện tách nhau, route `/library/vocabulary` và `/library/grammar`, form một cột) chờ duyệt.
-- Việc còn dở: US-LIB-05 AC-03 mới bắt được đóng hoặc tải lại tab và nút "Hủy" (chưa bắt nút quay lại của trình duyệt và liên kết khác); US-LIB-08 AC-01 mới tra cứu sau 500 ms không gõ, **chưa tra ngay khi rời ô "Từ"**; US-AUTH-03 đến 10 chưa làm.
+- Việc còn dở: US-LIB-05 AC-03 mới bắt được đóng hoặc tải lại tab và nút "Hủy" (chưa bắt nút quay lại của trình duyệt và liên kết khác); US-AUTH-03 đến 10 chưa làm.
 
 ### Quy ước chủ dự án đã chốt (đừng hỏi lại)
 

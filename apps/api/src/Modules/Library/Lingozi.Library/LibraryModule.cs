@@ -53,6 +53,7 @@ public static class LibraryModule
                 _ => new NoWordReferenceProvider(),
             });
 
+        services.AddSingleton<WordReferenceCache>();
         services.AddScoped<SuggestionService>();
         return services;
     }

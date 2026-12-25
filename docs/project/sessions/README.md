@@ -64,3 +64,4 @@ Thêm liên kết nhật ký mới vào danh sách này sau mỗi phiên.
 - [2026-12-25 · 04 · Gợi ý nghĩa theo loại từ chính](2026-12-25-04-main-part-of-speech-meanings.md).
 - [2026-12-25 · 05 · Chọn loại từ trước, gợi ý nghĩa theo loại từ](2026-12-25-05-part-of-speech-suggestions.md).
 - [2026-12-25 · 06 · Nghĩa ngắn từ Langle](2026-12-25-06-langle-short-meanings.md).
+- [2026-12-25 · 07 · Trang thư viện chờ API khởi động](2026-12-25-07-api-starting-retry.md).

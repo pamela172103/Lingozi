@@ -21,7 +21,7 @@
 - `dotnet build -warnaserror` đạt; integration test 180/180.
 - Web: `tsc`, `eslint`, `prettier`, `next build` đạt; Vitest 139/139 trong 3 lần liên tiếp. Trước đó một lần chạy song song với test API có 1 lỗi ở test "'Hủy' and Esc" (US-LIB-02), không lặp lại, chưa rõ nguyên nhân.
 - Chạy trình duyệt với API Production, MongoDB 8 và Scandict thật: `mouse`, `give up`, `light`, `water`, `friends`. API dùng khoảng 195 MB bộ nhớ sau khi tra.
-- E2E chưa chạy ở local; CI chạy khi đẩy nhánh.
+- CI lần đầu (`5c3fce5`) thất bại ở `library-save.spec.ts` AC-02: danh sách gợi ý vẫn mở sau khi gõ nghĩa và che nút "+ Thêm ví dụ". Đã sửa ở `suggestion-input.tsx`: tự gõ thì danh sách đóng, phím mũi tên xuống hoặc xóa trống ô thì mở lại. Không sửa bài test.
 
 ## Database/API/UI
 

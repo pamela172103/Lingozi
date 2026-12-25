@@ -463,6 +463,7 @@ def meaning_fragment(value="", chips=None, error=None, example_menu=False, pos=N
 
 @screen("W-LIB-32", F, "Gợi ý nghĩa: từ mục của bạn", [
     "Dropdown gợi ý xuất hiện khi focus ô nghĩa, có nhãn nguồn bằng chữ; ô \"Nghĩa\" vẫn trống cho tới khi chọn gợi ý. Vùng gợi ý có `aria-live=\"polite\"`.",
+    "Người dùng tự gõ thì danh sách đóng để không che các ô bên dưới; nhấn mũi tên xuống hoặc xóa trống ô thì mở lại.",
     "Chỉ gợi ý từ mục cùng loại của chính người dùng (ở form từ vựng thì từ thư viện Từ vựng).",
     "Form Ngữ pháp dùng cùng thành phần cho ô \"Ý nghĩa\": chỉ gợi ý từ mục ngữ pháp của chính người dùng, không có gợi ý từ điển.",
 ])

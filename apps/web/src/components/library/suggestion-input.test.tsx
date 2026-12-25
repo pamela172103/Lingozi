@@ -54,6 +54,19 @@ it("supports arrow navigation, Enter selection and Escape without changing typed
   expect(input).toHaveValue("bỏ rơi");
 });
 
+it("closes while the user types their own text and reopens on ArrowDown or when cleared", () => {
+  render(<Field />);
+  const input = screen.getByLabelText("Nghĩa");
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: "nghĩa của tôi" } });
+  expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  expect(screen.getByRole("listbox")).toBeInTheDocument();
+  fireEvent.keyDown(input, { key: "Escape" });
+  fireEvent.change(input, { target: { value: "" } });
+  expect(screen.getByRole("listbox")).toBeInTheDocument();
+});
+
 it("closes on blur and shows no list when disabled or empty", () => {
   const { rerender } = render(<Field />);
   const input = screen.getByLabelText("Nghĩa");

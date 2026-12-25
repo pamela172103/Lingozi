@@ -35,6 +35,13 @@ export function SuggestionInput({ options, onPick, listLabel, multiline, rows, o
     setActive(-1);
   }
 
+  /** Typing one's own text closes the list, which would otherwise cover the fields below; ArrowDown or clearing the field reopens it. */
+  function type(value: string) {
+    onChange(value);
+    setDismissed(value !== "");
+    setActive(-1);
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) {
     if (event.key === "Escape") {
       if (open) {
@@ -85,9 +92,7 @@ export function SuggestionInput({ options, onPick, listLabel, multiline, rows, o
           {...(shared as TextareaHTMLAttributes<HTMLTextAreaElement>)}
           rows={rows}
           onChange={(event) => {
-            onChange(event.target.value);
-            setDismissed(false);
-            setActive(-1);
+            type(event.target.value);
           }}
         />
       ) : (
@@ -95,9 +100,7 @@ export function SuggestionInput({ options, onPick, listLabel, multiline, rows, o
           {...shared}
           type="text"
           onChange={(event) => {
-            onChange(event.target.value);
-            setDismissed(false);
-            setActive(-1);
+            type(event.target.value);
           }}
         />
       )}

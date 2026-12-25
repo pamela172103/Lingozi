@@ -54,6 +54,8 @@ public static class LibraryModule
             });
 
         services.AddSingleton<WordReferenceCache>();
+        services.AddSingleton<LangleWords>();
+        services.AddHostedService<LangleWarmUp>();
         services.AddScoped<SuggestionService>();
         return services;
     }

@@ -161,6 +161,8 @@ Lần đầu chạy có thể mất vài phút (API build, website biên dịch)
 
 ## Gợi ý từ Scandict
 
+Nghĩa ngắn lấy từ dữ liệu Langle đi kèm API, bật sẵn và không cần mạng; tắt bằng `Pronunciation__LangleMeanings=false`. Phần dưới đây nói về nguồn ngoài.
+
 Development dùng `Pronunciation:Provider=scandict` trong `appsettings.Development.json`. Ghi đè bằng `Pronunciation__Provider=none` để tắt, hoặc `dictionaryapi` để chỉ lấy phiên âm Anh–Anh. Production vẫn mặc định `none`. Cấu hình Scandict dùng `Pronunciation__Provider=scandict` và không cần API key.
 
 Backend gọi HTTPS `https://scandict.com/search-redirect?q=<word>`, theo redirect cùng host tới `/dictionary/...` hoặc `/search`, rồi đọc HTML để lấy IPA Anh–Anh, nghĩa tiếng Việt và tối đa 5 ví dụ kèm bản dịch. Đây là adapter trang công khai, **không phải API JSON chính thức**; `/api/autocomplete` trả 500 khi kiểm tra ngày 2026-11-12. Thay đổi markup của website có thể làm nguồn tạm không khả dụng. Timeout toàn bộ lookup 3 giây, tối đa 3 redirect và giới hạn body 1 MiB; không gửi thông tin tài khoản ra Scandict.

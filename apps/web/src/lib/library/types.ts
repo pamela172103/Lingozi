@@ -44,7 +44,8 @@ export interface ItemPage {
 /** GET /api/library/suggestions (US-LIB-08, US-LIB-09). Nothing here is saved until the user keeps it in the form. */
 export interface SuggestedMeaning {
   text: string;
-  source: "own" | "dictionary";
+  /** `langle`: short meanings shipped with the API; `dictionary`: the outside source. */
+  source: "own" | "langle" | "dictionary";
   /** "Loại từ" of this meaning; null or missing when unknown. */
   partOfSpeech?: string | null;
 }

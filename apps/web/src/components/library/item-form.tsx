@@ -92,6 +92,14 @@ function Field({ id, label, required, error, count, children }: FieldProps) {
   );
 }
 
+function creditLink(href: string, text: ReactNode) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="underline">
+      {text}
+    </a>
+  );
+}
+
 /** A panel of text the user typed, shown next to the form and read-only (W-LIB-15, W-LIB-23). */
 function KeptPanel({
   title,
@@ -456,40 +464,52 @@ export function ItemForm({
       >
         {({ id, invalid, describedBy }) =>
           name === "meaning" ? (
-            <SuggestionInput
-              id={id}
-              name={name}
-              multiline
-              rows={rows}
-              value={values[name]}
-              disabled={submitting}
-              required={required}
-              aria-invalid={invalid}
-              aria-describedby={describedBy}
-              placeholder={placeholder}
-              onChange={(value) => set(name, value)}
-              options={meanings.map((meaning) => ({
-                value: meaning.text,
-                detail: [
-                  meaning.partOfSpeech,
-                  suggestT(
-                    meaning.source === "own"
-                      ? "own"
-                      : suggestions?.provider === "scandict"
-                        ? "sourceScandict"
-                        : "dictionary",
-                  ),
-                ]
-                  .filter(Boolean)
-                  .join(" · "),
-              }))}
-              listLabel={suggestT("label")}
-              onPick={(index) => {
-                const meaning = meanings[index];
-                if (meaning) set("meaning", meaning.text);
-              }}
-              className={`${areaClass} ${mono ? "font-mono" : ""} ${invalid ? "border-danger" : "border-border-strong"}`}
-            />
+            <>
+              <SuggestionInput
+                id={id}
+                name={name}
+                multiline
+                rows={rows}
+                value={values[name]}
+                disabled={submitting}
+                required={required}
+                aria-invalid={invalid}
+                aria-describedby={describedBy}
+                placeholder={placeholder}
+                onChange={(value) => set(name, value)}
+                options={meanings.map((meaning) => ({
+                  value: meaning.text,
+                  detail: [
+                    meaning.partOfSpeech,
+                    suggestT(
+                      meaning.source === "own"
+                        ? "own"
+                        : meaning.source === "langle"
+                          ? "sourceLangle"
+                          : suggestions?.provider === "scandict"
+                            ? "sourceScandict"
+                            : "dictionary",
+                    ),
+                  ]
+                    .filter(Boolean)
+                    .join(" · "),
+                }))}
+                listLabel={suggestT("label")}
+                onPick={(index) => {
+                  const meaning = meanings[index];
+                  if (meaning) set("meaning", meaning.text);
+                }}
+                className={`${areaClass} ${mono ? "font-mono" : ""} ${invalid ? "border-danger" : "border-border-strong"}`}
+              />
+              {meanings.some((meaning) => meaning.source === "langle") && (
+                <p className="mt-1 text-xs text-muted">
+                  {suggestT.rich("langleCredit", {
+                    source: (text) => creditLink("https://www.npmjs.com/package/@langle/en-vi", text),
+                    license: (text) => creditLink("https://creativecommons.org/licenses/by-sa/4.0/", text),
+                  })}
+                </p>
+              )}
+            </>
           ) : (
             <textarea
               id={id}

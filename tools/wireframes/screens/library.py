@@ -447,13 +447,14 @@ def w31():
 
 
 # ---------------------------------------------------------------- meaning suggestions (US-LIB-09)
-def meaning_fragment(value="", chips=None, error=None, example_menu=False, pos=None):
+def meaning_fragment(value="", chips=None, error=None, example_menu=False, pos=None, credit=False):
     menu = Card(*(Col(Text(option.label, 14), Muted(option.sub or "", 12), gap=4)
                   for option in (chips or [])), pad=12, gap=14) if chips and not value else None
     return Fragment(Card(Field("Từ", "abandon", req=True),
                          Field("Loại từ", pos or "Chọn loại từ", kind="select"),
                          Col(Field("Nghĩa", value, req=True, kind="area", rows=2, placeholder="Nhập nghĩa của từ"),
                              menu, gap=0),
+                         Muted("Nghĩa ngắn từ Langle (Wiktionary và nghĩa do AI viết), giấy phép CC BY-SA 4.0", 12) if credit else None,
                          Col(Field("Câu ví dụ", "", placeholder="Chọn hoặc nhập ví dụ"),
                              Card(Col(Text("We abandoned the old car", 14), Muted("Chúng tôi bỏ lại chiếc xe cũ", 12), gap=4),
                                   Col(Text("To abandon a hope", 14), Muted("Từ bỏ hy vọng", 12), gap=4), pad=12, gap=14), gap=0) if example_menu else None,
@@ -470,12 +471,13 @@ def w32():
 
 
 @screen("W-LIB-33", F, "Gợi ý nghĩa: từ mục của bạn và từ điển", [
-    "Tối đa 5 gợi ý; gợi ý của chính người dùng luôn hiện trước gợi ý từ điển.",
-    "Khi đã chọn \"Loại từ\": chỉ hiện nghĩa thuộc loại từ đó và nghĩa của người dùng chưa chọn loại từ. Nếu không có, chỉ hiện nghĩa chưa rõ loại từ. Đổi loại từ thì danh sách đổi theo, không xóa nghĩa đã nhập.",
+    "Tối đa 5 gợi ý, theo thứ tự: nghĩa của chính người dùng, nghĩa ngắn từ Langle, nguồn từ điển ngoài.",
+    "Khi có nghĩa từ Langle: dưới ô \"Nghĩa\" có dòng ghi nguồn Langle và giấy phép CC BY-SA 4.0, kèm liên kết. Danh sách thả xuống đang mở có thể che dòng này.",
+    "Khi đã chọn \"Loại từ\": chỉ hiện nghĩa thuộc loại từ đó và nghĩa của người dùng chưa chọn loại từ. Nếu không có, chỉ hiện nghĩa chưa rõ loại từ. Chọn \"Cụm từ\" thì không lọc. Đổi loại từ thì danh sách đổi theo, không xóa nghĩa đã nhập.",
     "Mỗi gợi ý có nhãn loại từ (khi biết) và nhãn nguồn.",
 ])
 def w33():
-    return meaning_fragment(chips=[Chip("từ bỏ", "Từ mục của bạn"), Chip("ngừng cố gắng", "Động từ · Từ mục của bạn"), Chip("từ bỏ; bỏ lại phía sau", "Động từ · Nguồn: Scandict")], example_menu=True, pos="Động từ")
+    return meaning_fragment(chips=[Chip("từ bỏ", "Từ mục của bạn"), Chip("bỏ rơi, từ bỏ", "Động từ · Nguồn: Langle"), Chip("từ bỏ; bỏ lại phía sau", "Động từ · Nguồn: Scandict")], example_menu=True, pos="Động từ", credit=True)
 
 
 @screen("W-LIB-34", F, "Gợi ý nghĩa: không có gợi ý", [

@@ -329,4 +329,11 @@ Scenario: AC-07 Không có nghĩa thuộc loại từ đã chọn
   Given tôi đã chọn một loại từ mà nguồn không có nghĩa tương ứng
   When tôi chuyển sang ô "Nghĩa"
   Then danh sách chỉ gợi ý các nghĩa chưa rõ loại từ (nếu có), không gợi ý nghĩa đã biết thuộc loại từ khác
+
+Scenario: AC-08 Nghĩa ngắn từ từ điển có sẵn
+  Given từ điển Langle đi kèm hệ thống có nghĩa "chuột" cho từ "mouse"
+  When tôi nhập "mouse" ở form thêm từ vựng rồi chuyển sang ô "Nghĩa"
+  Then gợi ý "chuột" hiện với nhãn "Nguồn: Langle", sau nghĩa của tôi và trước nghĩa của nguồn từ điển ngoài
+  And dưới ô "Nghĩa" có dòng ghi nguồn Langle và giấy phép CC BY-SA 4.0
+  And khi nguồn từ điển ngoài lỗi, gợi ý từ Langle vẫn hiện
 ```

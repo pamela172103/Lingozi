@@ -1,10 +1,12 @@
 using Lingozi.Library.Items;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Lingozi.Library.Suggestions;
 
 public sealed record SuggestedIpa(string Value, string Source);
 
+/// <param name="Source"><c>own</c>, <c>langle</c> (shipped with the API) or <c>dictionary</c> (the outside source).</param>
 /// <param name="PartOfSpeech">"Loại từ" of this meaning, or null when unknown. The form filters by it (US-LIB-09 AC-06).</param>
 public sealed record SuggestedMeaning(string Text, string Source, string? PartOfSpeech);
 
@@ -20,10 +22,17 @@ public sealed record SuggestionsResponse(
 }
 
 /// <summary>
-/// BR-LIB-014 and BR-LIB-015: suggestions come from the user's own items of the same kind, and from the outside source when it is enabled.
+/// BR-LIB-014 and BR-LIB-015: suggestions come from the user's own items of the same kind, then for words from the short meanings
+/// shipped with the API, then from the outside source when it is enabled.
 /// The outside lookup has a 3-second limit; a failure or timeout only sets <c>SourceAvailable</c> to false.
 /// </summary>
-public sealed partial class SuggestionService(IKnowledgeItems items, IWordReferenceProvider provider, WordReferenceCache cache, ILogger<SuggestionService> logger)
+public sealed partial class SuggestionService(
+    IKnowledgeItems items,
+    IWordReferenceProvider provider,
+    WordReferenceCache cache,
+    LangleWords langle,
+    IOptions<PronunciationOptions> options,
+    ILogger<SuggestionService> logger)
 {
     /// <summary>Limit for the user's own meanings, and for the source's meanings of each part of speech. The form shows five at once.</summary>
     public const int MaxMeanings = 5;
@@ -51,6 +60,11 @@ public sealed partial class SuggestionService(IKnowledgeItems items, IWordRefere
         var examples = new List<ReferenceExample>();
         SuggestedIpa? ipa = null;
 
+        if (kind == ItemKind.Word && options.Value.LangleMeanings)
+        {
+            AddMeanings(langle.Lookup(normalized), "langle");
+        }
+
         if (reference is not null)
         {
             if (kind == ItemKind.Word && reference.BritishIpa is not null)
@@ -71,17 +85,22 @@ public sealed partial class SuggestionService(IKnowledgeItems items, IWordRefere
                 }
             }
 
-            foreach (var meaning in reference.VietnameseMeanings)
+            AddMeanings(reference.VietnameseMeanings, "dictionary");
+        }
+
+        return new SuggestionsResponse(ipa, provider.Enabled, available, meanings, examples) { Provider = provider.Name };
+
+        void AddMeanings(IReadOnlyList<ReferenceMeaning> found, string source)
+        {
+            foreach (var meaning in found)
             {
                 if (!meanings.Any(m => m.PartOfSpeech == meaning.PartOfSpeech
                     && string.Equals(m.Text, meaning.Text, StringComparison.OrdinalIgnoreCase)))
                 {
-                    meanings.Add(new SuggestedMeaning(meaning.Text, "dictionary", meaning.PartOfSpeech));
+                    meanings.Add(new SuggestedMeaning(meaning.Text, source, meaning.PartOfSpeech));
                 }
             }
         }
-
-        return new SuggestionsResponse(ipa, provider.Enabled, available, meanings, examples) { Provider = provider.Name };
     }
 
     /// <summary>Asks the source within its time limit. A failure or timeout is reported as "not available", never thrown (BR-LIB-015).</summary>

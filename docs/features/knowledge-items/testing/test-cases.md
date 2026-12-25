@@ -59,6 +59,7 @@
 | `TC-LIB-049` | US-LIB-09 AC-05 | UNIT (Vitest) | Suggestions rỗng | Không có dropdown và không có thông báo lỗi |
 | `TC-LIB-055` | US-LIB-09 AC-06, BR-LIB-014 | INT + UNIT (Vitest) | Nguồn có nghĩa danh từ và động từ; chọn "Danh từ" rồi đổi "Động từ" | API trả `partOfSpeech` cho từng nghĩa; danh sách chỉ còn nghĩa đúng loại từ và nghĩa của người dùng chưa có loại từ; không gọi lại API |
 | `TC-LIB-056` | US-LIB-09 AC-07 | UNIT (Vitest) | Chọn loại từ không có nghĩa tương ứng | Chỉ gợi ý nghĩa chưa rõ loại từ; không có nghĩa thuộc loại từ khác |
+| `TC-LIB-057` | US-LIB-09 AC-08, BR-LIB-014, BR-LIB-015 | INT + UNIT (.NET, Vitest) | Tra "water" khi đã lưu "nước uống"; tra "mouse" khi nguồn ngoài lỗi; tra ở form ngữ pháp | Thứ tự: nghĩa của tôi, Langle, nguồn ngoài; nguồn ngoài lỗi vẫn có "chuột"; ngữ pháp không có nghĩa Langle; form ghi nguồn và giấy phép |
 | `TC-LIB-051` | US-LIB-01 AC-11 | INT + E2E | POST `kind=word` không có `partOfSpeech`; có "Động từ"; có "Idiom" (ngoài danh sách) | Lưu được với null hoặc "Động từ"; "Idiom" → 400-01 ở trường `partOfSpeech`; form chỉ có danh sách cố định |
 | `TC-LIB-052` | US-LIB-04 AC-02 | E2E | Mở mục ngữ pháp bằng `/library/vocabulary/{id}` và mục từ vựng bằng `/library/grammar/{id}` | Cả hai hiện màn hình "Không tìm thấy mục này" như ERR-LIB-404-01, nút "Về thư viện" |
 | `TC-LIB-053` | US-LIB-02 AC-06 | INT + E2E | Có ngữ pháp tên "give up"; thêm từ vựng "give up" (và ngược lại) | `/similar?kind=word` trả rỗng; UI không hiện hộp thoại, lưu ngay |
@@ -76,7 +77,7 @@
 | `FR-LIB-ITEM-006` | US-LIB-06 | TC-LIB-023 → 025 |
 | `FR-LIB-ITEM-007` | US-LIB-01, US-LIB-03 | TC-LIB-033 → 037, 054 |
 | `FR-LIB-ITEM-008` | US-LIB-08 | TC-LIB-038 → 044 |
-| `FR-LIB-ITEM-009` | US-LIB-09 | TC-LIB-045 → 049, TC-LIB-055, TC-LIB-056 |
+| `FR-LIB-ITEM-009` | US-LIB-09 | TC-LIB-045 → 049, TC-LIB-055 → 057 |
 | `FR-LIB-SEC-001` | US-LIB-07 | TC-LIB-018, 022, 026 → 028, 047 |
 
 Mọi FR và mọi AC đều có ít nhất một test case. TC-LIB-029 → 032 kiểm tra NFR.

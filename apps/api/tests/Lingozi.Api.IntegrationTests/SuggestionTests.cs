@@ -11,8 +11,11 @@ namespace Lingozi.Api.IntegrationTests;
 [Collection(SqlServerApiFactory.CollectionName)]
 public sealed class SuggestionTests(SqlServerApiFactory factory)
 {
-    private WebApplicationFactory<Program> With(FakeWordReferenceProvider fake) =>
-        factory.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddScoped<IWordReferenceProvider>(_ => fake)));
+    // Langle's meanings are off unless a test is about them, so the other tests see only the source they set up.
+    private WebApplicationFactory<Program> With(FakeWordReferenceProvider fake, bool langle = false) =>
+        factory.WithWebHostBuilder(b => b
+            .UseSetting("Pronunciation:LangleMeanings", langle ? "true" : "false")
+            .ConfigureServices(s => s.AddScoped<IWordReferenceProvider>(_ => fake)));
 
     private static readonly string[] OwnMeanings = ["ngừng cố gắng", "từ bỏ"];
     private static readonly string[] StrangerMeanings = ["bỏ cuộc"];
@@ -74,6 +77,32 @@ public sealed class SuggestionTests(SqlServerApiFactory factory)
         Assert.Equal("Danh từ", meanings[0].GetProperty("partOfSpeech").GetString());
         Assert.Equal("tưới nước", meanings[1].GetProperty("text").GetString());
         Assert.Equal("Động từ", meanings[1].GetProperty("partOfSpeech").GetString());
+    }
+
+    // US-LIB-09 AC-08 (TC-LIB-057): own meanings, then Langle's short ones, then the outside source; also when that source fails.
+    [Fact]
+    public async Task ShortMeaningsComeAfterOwnOnesAndBeforeTheOutsideSource()
+    {
+        var fake = new FakeWordReferenceProvider { Behaviour = (_, _) => Task.FromResult<WordReference?>(Water) };
+        var client = await SignedInClient.CreateAsync(With(fake, langle: true));
+        using (await client.PostItemAsync(LibraryTestExtensions.Word("water", "nước uống"))) { }
+
+        using var word = await client.SendAsync(HttpMethod.Get, Query("word", "Water"), null);
+        var found = (await word.JsonAsync()).GetProperty("meanings").EnumerateArray()
+            .Select(m => (m.GetProperty("source").GetString(), m.GetProperty("text").GetString())).ToList();
+        Assert.Equal(("own", "nước uống"), found[0]);
+        Assert.Equal(("langle", "nước"), found[1]);
+        Assert.Equal(("dictionary", "tưới nước"), found[^1]);
+        Assert.Single(found, m => m.Item2 == "nước");
+
+        using var grammar = await client.SendAsync(HttpMethod.Get, Query("grammar", "water"), null);
+        Assert.DoesNotContain((await grammar.JsonAsync()).GetProperty("meanings").EnumerateArray(), m => m.GetProperty("source").GetString() == "langle");
+
+        fake.Behaviour = (_, _) => throw new HttpRequestException("down");
+        using var down = await client.SendAsync(HttpMethod.Get, Query("word", "mouse"), null);
+        var body = await down.JsonAsync();
+        Assert.False(body.GetProperty("sourceAvailable").GetBoolean());
+        Assert.Equal("chuột", body.GetProperty("meanings")[0].GetProperty("text").GetString());
     }
 
     // BR-LIB-013: the pronunciation is a word thing only.

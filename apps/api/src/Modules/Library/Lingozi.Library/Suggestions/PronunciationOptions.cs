@@ -17,6 +17,9 @@ public sealed class PronunciationOptions
     [RegularExpression("^(none|dictionaryapi|scandict)$")]
     public string Provider { get; set; } = "none";
 
+    /// <summary>Short meanings from <see cref="LangleWords"/>. They ship with the API and need no outside request.</summary>
+    public bool LangleMeanings { get; set; } = true;
+
     [Required]
     public string DictionaryApiBaseUrl { get; set; } = "https://api.dictionaryapi.dev";
 }

@@ -2,7 +2,7 @@
 
 - Cập nhật: 2026-12-25.
 - Giai đoạn: **Vòng 1 — Lưu được kiến thức của riêng mình** (2026-11-08 → 2026-11-21), đang ở bước ② Thiết kế. Vòng 0 xong phần việc. Xem [lộ trình](../product/roadmap.md) §5.
-- Phiên gần nhất: [Gợi ý nghĩa theo loại từ đã chọn](sessions/2026-12-25-05-part-of-speech-suggestions.md).
+- Phiên gần nhất: [Nghĩa ngắn từ Langle](sessions/2026-12-25-06-langle-short-meanings.md).
 - Đã đọc và gộp 4 commit từ `origin/work` vào `main` theo fast-forward, tới `61514e0`. Bàn giao phiên 05 được lưu cùng commit tài liệu tiếp theo; tra bằng `git log -- docs/project/`.
 
 ## Đã hoàn thành
@@ -61,6 +61,7 @@
 - Phiên 2026-12-25 · 04: gợi ý nghĩa ưu tiên loại từ chính của từ. Scandict thiếu nghĩa ngắn cho nhiều danh từ; chờ quyết định thêm nguồn.
 
 - Phiên 2026-12-25 · 05: ô "Loại từ" đứng dưới "Phiên âm"; gợi ý nghĩa lọc theo loại từ đã chọn.
+- Phiên 2026-12-25 · 06: gợi ý nghĩa ngắn từ dữ liệu Langle đi kèm API; Scandict giữ phiên âm và ví dụ.
 
 ## Hiện trạng các phần
 

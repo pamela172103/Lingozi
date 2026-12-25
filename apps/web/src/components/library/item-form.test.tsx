@@ -695,6 +695,23 @@ describe("ItemForm — pronunciation and meaning suggestions (US-LIB-08, US-LIB-
     expect(findSuggestionsMock).toHaveBeenCalledTimes(1);
   });
 
+  it("labels Langle meanings and credits the source and its licence (US-LIB-09 AC-08)", async () => {
+    findSuggestionsMock.mockResolvedValue({
+      ...water,
+      meanings: [{ text: "nước", source: "langle", partOfSpeech: "Danh từ" }],
+    });
+    renderVocabularyForm();
+    expect(screen.queryByRole("link", { name: "CC BY-SA 4.0" })).not.toBeInTheDocument();
+    fill(/^Từ/u, "water");
+
+    expect(await screen.findByRole("link", { name: "CC BY-SA 4.0" })).toHaveAttribute(
+      "href",
+      "https://creativecommons.org/licenses/by-sa/4.0/",
+    );
+    fireEvent.focus(screen.getByLabelText(/^Nghĩa \*$/u));
+    expect(screen.getByRole("option", { name: /nước/u })).toHaveTextContent("Danh từ · Nguồn: Langle");
+  });
+
   it("grammar suggests meanings for 'Ý nghĩa' without any pronunciation (US-LIB-09 AC-03 scope)", async () => {
     findSuggestionsMock.mockResolvedValue({ ...water, ipa: { value: "/x/", source: "dictionary" } });
     renderWithIntl(<ItemForm kind="grammar" />);

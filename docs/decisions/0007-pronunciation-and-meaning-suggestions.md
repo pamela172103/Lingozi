@@ -82,3 +82,16 @@ Bằng chứng: tra thật `abandon`, `water`, từ không có; parser/HTTP test
 ## Bổ sung 2026-12-25 — nhớ tạm kết quả tra trong bộ nhớ
 
 Chủ dự án yêu cầu gợi ý hiện nhanh hơn. API nhớ kết quả tra trong RAM của tiến trình tối đa 1 giờ và 2.000 từ (`WordReferenceCache`), không ghi vào database, không gắn với người dùng và mất khi khởi động lại. Kết quả "không có từ này" cũng được nhớ; lỗi và timeout thì không. Quyết định này thay câu "Không thêm cache" ở bổ sung 2026-11-12. Điều khoản của nguồn từ điển vẫn chưa được xác nhận.
+
+## Bổ sung 2026-12-25 — nghĩa ngắn từ Langle, đi kèm API
+
+Chủ dự án chọn dữ liệu `@langle/en-vi` cho nghĩa ngắn; Scandict vẫn cung cấp phiên âm, ví dụ và nghĩa dự phòng. Dữ liệu (khoảng 47.000 mục, 4 MB) nằm trong mã nguồn API tại `Suggestions/Data/langle-en-vi`, nạp vào bộ nhớ khi khởi động, không lưu vào database và không có yêu cầu nào ra ngoài. Tắt bằng `Pronunciation__LangleMeanings=false`.
+
+| Nguồn đã xem | Kết quả 2026-12-25 |
+| --- | --- |
+| `@langle/en-vi` | Có nghĩa cho 22/23 từ thử; phủ 88% trong 1.000 từ thông dụng nhất, 78% trong 2.000 từ tiếp theo |
+| FreeDictionaryAPI | Miễn phí, 1.000 lượt/giờ mỗi IP; chỉ 14/23 từ thử có nghĩa Việt (thiếu `mouse`, `cat`, `learn`) |
+| dict.minhqnd.com | Ngừng chạy: mọi yêu cầu trả 402 `DEPLOYMENT_DISABLED` |
+| Azure Translator Dictionary Lookup | Chưa thử; cần tài khoản và khóa; phiên bản API 2026-06-06 đã bỏ chức năng này |
+
+**Giấy phép:** CC BY-SA 4.0, bắt buộc ghi nguồn (form có dòng ghi nguồn và liên kết giấy phép). Phạm vi share-alike đối với nghĩa người dùng lưu lại **chưa được pháp lý xem xét**; cần làm trước khi mở cho người dùng thật. Khoảng 53% số mục trong hai file từ thường có nghĩa do AI viết (14–16% trong 3.000 từ thông dụng nhất); chất lượng mới được xem ngẫu nhiên 30 từ.

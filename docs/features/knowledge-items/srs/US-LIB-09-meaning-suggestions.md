@@ -16,7 +16,7 @@ Gợi ý áp dụng cho ô "Nghĩa" của từ vựng (bắt buộc) và ô "Ý 
 **Trong phạm vi:**
 
 - Gợi ý nghĩa dưới ô "Nghĩa" cho cả Từ vựng và Ngữ pháp.
-- Nguồn gợi ý: mục của chính người dùng và nguồn từ điển.
+- Nguồn gợi ý: mục của chính người dùng, từ điển nghĩa ngắn Langle đi kèm API và nguồn từ điển ngoài.
 - Gợi ý chỉ điền khi người dùng bấm.
 
 **Ngoài phạm vi:**
@@ -32,7 +32,7 @@ Gợi ý áp dụng cho ô "Nghĩa" của từ vựng (bắt buộc) và ô "Ý 
 
 - Input: `term`, `kind`.
 - Xử lý: Lấy nghĩa từ mục của **chính người dùng** có cùng `NormalizedTerm` và từ nguồn từ điển (BR-LIB-014). Không lấy dữ liệu của người dùng khác. Không ghi gì vào database.
-- Output: API trả tối đa 5 nghĩa của người dùng và tối đa 5 nghĩa từ điển cho mỗi loại từ; mỗi nghĩa có `text`, `source` (`own` hoặc `dictionary`) và `partOfSpeech` (null khi chưa rõ). Form lọc theo "Loại từ" đang chọn và hiện tối đa 5 gợi ý.
+- Output: API trả tối đa 5 nghĩa của người dùng, rồi tối đa 5 nghĩa mỗi loại từ của Langle (chỉ `kind = word`) và của nguồn ngoài; mỗi nghĩa có `text`, `source` (`own`, `langle` hoặc `dictionary`) và `partOfSpeech` (null khi chưa rõ). Form lọc theo "Loại từ" đang chọn và hiện tối đa 5 gợi ý.
 
 ### 2.2 Quy tắc nghiệp vụ (BR)
 
@@ -40,7 +40,7 @@ Phát biểu theo dạng KHI, THÌ, NGOẠI LỆ (`rules/02`). Nội dung chính
 
 | Mã BR | Quy tắc | KHI | THÌ | NGOẠI LỆ |
 | --- | --- | --- | --- | --- |
-| `BR-LIB-014` | Gợi ý nghĩa và phiên âm | Gọi gợi ý | Gợi ý chỉ lấy từ (a) mục của **chính người dùng** có cùng `NormalizedTerm`, và (b) nguồn từ điển được cấu hình (ADR 0007). Không bao giờ lấy dữ liệu của người dùng khác. Gợi ý chỉ điền vào form khi người dùng bấm; API không tự ghi gợi ý vào mục. Khi đã chọn loại từ, form chỉ gợi ý nghĩa thuộc loại từ đó và nghĩa của người dùng chưa có loại từ | Không có nghĩa phù hợp: chỉ gợi ý nghĩa chưa rõ loại từ, không gợi ý nghĩa đã biết thuộc loại từ khác |
+| `BR-LIB-014` | Gợi ý nghĩa và phiên âm | Gọi gợi ý | Gợi ý chỉ lấy từ (a) mục của **chính người dùng** có cùng `NormalizedTerm`, và (b) từ điển nghĩa ngắn Langle đi kèm API (chỉ từ vựng) và (c) nguồn từ điển ngoài được cấu hình (ADR 0007), theo thứ tự đó. Không bao giờ lấy dữ liệu của người dùng khác. Gợi ý chỉ điền vào form khi người dùng bấm; API không tự ghi gợi ý vào mục. Khi đã chọn loại từ, form chỉ gợi ý nghĩa thuộc loại từ đó và nghĩa của người dùng chưa có loại từ | Không có nghĩa phù hợp: chỉ gợi ý nghĩa chưa rõ loại từ, không gợi ý nghĩa đã biết thuộc loại từ khác. Chọn "Cụm từ" thì không lọc |
 | `BR-LIB-015` | Lỗi nguồn từ điển | Gọi nguồn | Timeout 3 giây. Lỗi hoặc timeout của nguồn **không phải lỗi nghiệp vụ**: API trả 200 với danh sách gợi ý rỗng kèm `sourceAvailable = false`, UI hiện dòng "Không lấy được phiên âm tự động" và cho phép nhập tay. Log ghi tên nguồn và loại lỗi, không ghi từ tra cứu gắn với người dùng | — |
 | `BR-LIB-017` | Hai thư viện tách nhau | Mở, liệt kê, tạo, xem, sửa, xóa, gợi ý | Từ vựng (`/library/vocabulary`, `kind` = `word`) và Ngữ pháp (`/library/grammar`, `kind` = `grammar`) là hai mục riêng trong menu. Danh sách, form, gợi ý mục tương tự và gợi ý nghĩa chỉ dùng mục cùng loại. Mục mở bằng route của thư viện kia thì web hiện "Không tìm thấy" như ERR-LIB-404-01. Giới hạn 10.000 mục (BR-LIB-005) tính chung cả hai thư viện | — |
 
@@ -140,6 +140,13 @@ Scenario: AC-07 Không có nghĩa thuộc loại từ đã chọn
   Given tôi đã chọn một loại từ mà nguồn không có nghĩa tương ứng
   When tôi chuyển sang ô "Nghĩa"
   Then danh sách chỉ gợi ý các nghĩa chưa rõ loại từ (nếu có), không gợi ý nghĩa đã biết thuộc loại từ khác
+
+Scenario: AC-08 Nghĩa ngắn từ từ điển có sẵn
+  Given từ điển Langle đi kèm hệ thống có nghĩa "chuột" cho từ "mouse"
+  When tôi nhập "mouse" ở form thêm từ vựng rồi chuyển sang ô "Nghĩa"
+  Then gợi ý "chuột" hiện với nhãn "Nguồn: Langle", sau nghĩa của tôi và trước nghĩa của nguồn từ điển ngoài
+  And dưới ô "Nghĩa" có dòng ghi nguồn Langle và giấy phép CC BY-SA 4.0
+  And khi nguồn từ điển ngoài lỗi, gợi ý từ Langle vẫn hiện
 ```
 
 | AC | Nội dung | FR | BR | ERR | Wireframe | Test case |
@@ -151,6 +158,7 @@ Scenario: AC-07 Không có nghĩa thuộc loại từ đã chọn
 | AC-05 | Không có gợi ý | `FR-LIB-ITEM-009` | `BR-LIB-015` | — | W-LIB-34 | TC-LIB-049 |
 | AC-06 | Gợi ý nghĩa theo loại từ đã chọn | `FR-LIB-ITEM-009` | `BR-LIB-014`, `BR-LIB-016` | — | W-LIB-33 | TC-LIB-055 |
 | AC-07 | Không có nghĩa thuộc loại từ đã chọn | `FR-LIB-ITEM-009` | `BR-LIB-014` | — | W-LIB-33 | TC-LIB-056 |
+| AC-08 | Nghĩa ngắn từ từ điển có sẵn | `FR-LIB-ITEM-009` | `BR-LIB-014`, `BR-LIB-015` | — | W-LIB-33 | TC-LIB-057 |
 
 ## 5. Wireframe
 
@@ -168,8 +176,9 @@ _Wireframe mức thấp (khung xám, đúng bố cục màn hình thật) vẽ b
 
 ![W-LIB-33 Gợi ý nghĩa: từ mục của bạn và từ điển](../wireframes/W-LIB-33.svg)
 
-- Tối đa 5 gợi ý; gợi ý của chính người dùng luôn hiện trước gợi ý từ điển.
-- Khi đã chọn "Loại từ": chỉ hiện nghĩa thuộc loại từ đó và nghĩa của người dùng chưa chọn loại từ. Nếu không có, chỉ hiện nghĩa chưa rõ loại từ. Đổi loại từ thì danh sách đổi theo, không xóa nghĩa đã nhập.
+- Tối đa 5 gợi ý, theo thứ tự: nghĩa của chính người dùng, nghĩa ngắn từ Langle, nguồn từ điển ngoài.
+- Khi có nghĩa từ Langle: dưới ô "Nghĩa" có dòng ghi nguồn Langle và giấy phép CC BY-SA 4.0, kèm liên kết. Danh sách thả xuống đang mở có thể che dòng này.
+- Khi đã chọn "Loại từ": chỉ hiện nghĩa thuộc loại từ đó và nghĩa của người dùng chưa chọn loại từ. Nếu không có, chỉ hiện nghĩa chưa rõ loại từ. Chọn "Cụm từ" thì không lọc. Đổi loại từ thì danh sách đổi theo, không xóa nghĩa đã nhập.
 - Mỗi gợi ý có nhãn loại từ (khi biết) và nhãn nguồn.
 
 ### W-LIB-34 — Gợi ý nghĩa: không có gợi ý
@@ -191,7 +200,7 @@ _Skill `api-design`; lỗi theo Problem Details (RFC 9457) như ADR 0002. Quy ư
 
 | Method và path | Body | Thành công | Lỗi |
 | --- | --- | --- | --- |
-| `GET /api/library/suggestions?term=&kind=` | — | `200 { ipa: { value, source: "dictionary" } \| null, sourceAvailable: bool, meanings: [{ text, source: "own" \| "dictionary", partOfSpeech: string \| null }] }` (tối đa 5 nghĩa của người dùng và 5 nghĩa từ điển mỗi loại từ; `ipa` chỉ khi `kind = word`) | 400-01 |
+| `GET /api/library/suggestions?term=&kind=` | — | `200 { ipa: { value, source: "dictionary" } \| null, sourceAvailable: bool, meanings: [{ text, source: "own" \| "langle" \| "dictionary", partOfSpeech: string \| null }] }` (tối đa 5 nghĩa của người dùng và 5 nghĩa mỗi loại từ của từng từ điển; `ipa` chỉ khi `kind = word`) | 400-01 |
 
 ```http
 GET /api/library/suggestions?term=give%20up&kind=word
@@ -204,7 +213,7 @@ Phản hồi:
   "meanings": [ { "text": "từ bỏ", "source": "own", "partOfSpeech": "Động từ" }, { "text": "bỏ cuộc", "source": "dictionary", "partOfSpeech": null } ] }
 ```
 
-Nguồn lỗi hoặc quá 3 giây: `sourceAvailable = false`, `meanings` chỉ còn các mục `own`; vẫn là `200`.
+Nguồn lỗi hoặc quá 3 giây: `sourceAvailable = false`, `meanings` chỉ còn các mục `own` và `langle`; vẫn là `200`.
 
 ## 7. Truy vết test case
 
@@ -217,6 +226,7 @@ Nguồn lỗi hoặc quá 3 giây: `sourceAvailable = false`, `meanings` chỉ c
 | `TC-LIB-049` | UNIT (Vitest) | Suggestions rỗng | Không có dropdown và không có thông báo lỗi |
 | `TC-LIB-055` | INT + UNIT (Vitest) | Nguồn có nghĩa danh từ và động từ; chọn "Danh từ" rồi đổi "Động từ" | API trả `partOfSpeech` cho từng nghĩa; danh sách chỉ còn nghĩa đúng loại từ và nghĩa của người dùng chưa có loại từ; không gọi lại API |
 | `TC-LIB-056` | UNIT (Vitest) | Chọn loại từ không có nghĩa tương ứng | Chỉ gợi ý nghĩa chưa rõ loại từ; không có nghĩa thuộc loại từ khác |
+| `TC-LIB-057` | INT + UNIT (.NET, Vitest) | Tra "water" khi đã lưu "nước uống"; tra "mouse" khi nguồn ngoài lỗi; tra ở form ngữ pháp | Thứ tự: nghĩa của tôi, Langle, nguồn ngoài; nguồn ngoài lỗi vẫn có "chuột"; ngữ pháp không có nghĩa Langle; form ghi nguồn và giấy phép |
 
 ## 8. Lịch sử sửa đổi
 
@@ -226,3 +236,4 @@ Nguồn lỗi hoặc quá 3 giây: `sourceAvailable = false`, `meanings` chỉ c
 | 0.4 | 2026-11-11 | Theo quyết định của chủ dự án (2026-11-11): bỏ "Nguồn" khỏi chi tiết và form sửa; thêm loại từ, công thức, ý nghĩa theo loại; gợi ý nghĩa vẫn có; sửa nhãn "Nghĩa" thành bắt buộc khi là từ vựng. |
 | 0.5 | 2026-11-11 | Gợi ý theo thư viện: ô "Nghĩa" (từ vựng) lấy từ mục từ vựng của người dùng và từ điển; ô "Ý nghĩa" (ngữ pháp) chỉ từ mục ngữ pháp của người dùng; thay wireframe ASCII bằng SVG (W-LIB-32 → 35). |
 | 0.6 | 2026-12-25 | Theo yêu cầu của chủ dự án: ô "Loại từ" đứng ngay dưới "Phiên âm"; gợi ý nghĩa theo loại từ đã chọn (AC-06, AC-07). |
+| 0.7 | 2026-12-25 | Theo yêu cầu của chủ dự án: thêm nghĩa ngắn từ từ điển Langle đi kèm API (AC-08); chọn "Cụm từ" không lọc bớt gợi ý. |

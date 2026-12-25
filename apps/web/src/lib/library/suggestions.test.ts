@@ -33,6 +33,10 @@ describe("meaningsFor (US-LIB-09 AC-06, AC-07)", () => {
     expect(texts(meaningsFor(mouse, "Động từ"))).toEqual(["con chuột", "đi lén lút"]);
   });
 
+  it("does not narrow the list for a phrase, which sources file under its function", () => {
+    expect(texts(meaningsFor([from("bỏ cuộc", "Động từ")], "Cụm từ"))).toEqual(["bỏ cuộc"]);
+  });
+
   it("falls back to meanings of unknown kind, never to another kind", () => {
     expect(texts(meaningsFor(mouse.slice(1), "Tính từ"))).toEqual(["rình bắt"]);
     expect(meaningsFor([from("đi lén lút", "Động từ")], "Danh từ")).toEqual([]);

@@ -40,7 +40,7 @@
 | `TC-LIB-030` | NFR-A11Y-001 | E2E | Tạo mục 2 ví dụ, xóa 1 ví dụ, lưu, chỉ dùng bàn phím | Thành công; focus chuyển hợp lý sau khi xóa ví dụ |
 | `TC-LIB-031` | NFR-UX-001 | E2E | /library và form ở 1440, 1024, 768, 375 px | Không cuộn ngang; form 2 cột ở 1440, 1 cột ở < 1024 |
 | `TC-LIB-032` | Log an toàn | INT | Tạo mục có term đặc biệt, rồi đọc log thu được trong test | Log không chứa term, meaning, note |
-| `TC-LIB-033` | US-LIB-01 AC-01 | E2E | Mở thư viện Từ vựng rồi bấm "+ Thêm từ vựng"; mở thư viện Ngữ pháp rồi bấm "+ Thêm ngữ pháp" | Form từ vựng có đúng 6 ô theo thứ tự Từ, Phiên âm, Nghĩa, Loại từ, Ví dụ, Ghi chú; form ngữ pháp có đúng 5 ô theo thứ tự Tên cấu trúc, Công thức, Ý nghĩa, Ví dụ, Ghi chú; không có ô hay nút chọn loại ở cả hai |
+| `TC-LIB-033` | US-LIB-01 AC-01 | E2E | Mở thư viện Từ vựng rồi bấm "+ Thêm từ vựng"; mở thư viện Ngữ pháp rồi bấm "+ Thêm ngữ pháp" | Form từ vựng có đúng 6 ô theo thứ tự Từ, Phiên âm, Loại từ, Nghĩa, Ví dụ, Ghi chú; form ngữ pháp có đúng 5 ô theo thứ tự Tên cấu trúc, Công thức, Ý nghĩa, Ví dụ, Ghi chú; không có ô hay nút chọn loại ở cả hai |
 | `TC-LIB-034` | US-LIB-01 AC-02 | E2E | Mở form thêm từ vựng, nhập "give up", để trống "Nghĩa", Lưu; rồi nhập "từ bỏ" và Lưu | Lần đầu: lỗi "Vui lòng nhập nghĩa." dưới ô Nghĩa, không lưu; lần sau lưu được |
 | `TC-LIB-035` | US-LIB-01 AC-03 | E2E | Mở form thêm ngữ pháp; để trống "Tên cấu trúc", Lưu; nhập "Present perfect", để trống "Công thức", Lưu; nhập "have/has + V3", Lưu | Lỗi "Vui lòng nhập tên cấu trúc.", rồi "Vui lòng nhập công thức."; cuối cùng lưu được với `kind=grammar` |
 | `TC-LIB-036` | US-LIB-01 AC-04 | INT + E2E | Mở form (chỉ 2 thẻ); POST với `kind=idiom` (mã ngoài Vòng 1) | UI không có loại thứ ba; API trả 400-01 ở trường `kind`; không tạo mục |
@@ -57,6 +57,8 @@
 | `TC-LIB-047` | US-LIB-09 AC-03, BR-LIB-014 | INT | B có "give up"/"bỏ cuộc"; A không có mục nào, gọi suggestions | Không có "bỏ cuộc" trong kết quả của A; SQL truy vấn có điều kiện `UserId` |
 | `TC-LIB-048` | US-LIB-09 AC-04 | E2E | Chọn gợi ý "từ bỏ" | Ô nghĩa điền "từ bỏ"; sửa được |
 | `TC-LIB-049` | US-LIB-09 AC-05 | UNIT (Vitest) | Suggestions rỗng | Không có dropdown và không có thông báo lỗi |
+| `TC-LIB-055` | US-LIB-09 AC-06, BR-LIB-014 | INT + UNIT (Vitest) | Nguồn có nghĩa danh từ và động từ; chọn "Danh từ" rồi đổi "Động từ" | API trả `partOfSpeech` cho từng nghĩa; danh sách chỉ còn nghĩa đúng loại từ và nghĩa của người dùng chưa có loại từ; không gọi lại API |
+| `TC-LIB-056` | US-LIB-09 AC-07 | UNIT (Vitest) | Chọn loại từ không có nghĩa tương ứng | Chỉ gợi ý nghĩa chưa rõ loại từ; không có nghĩa thuộc loại từ khác |
 | `TC-LIB-051` | US-LIB-01 AC-11 | INT + E2E | POST `kind=word` không có `partOfSpeech`; có "Động từ"; có "Idiom" (ngoài danh sách) | Lưu được với null hoặc "Động từ"; "Idiom" → 400-01 ở trường `partOfSpeech`; form chỉ có danh sách cố định |
 | `TC-LIB-052` | US-LIB-04 AC-02 | E2E | Mở mục ngữ pháp bằng `/library/vocabulary/{id}` và mục từ vựng bằng `/library/grammar/{id}` | Cả hai hiện màn hình "Không tìm thấy mục này" như ERR-LIB-404-01, nút "Về thư viện" |
 | `TC-LIB-053` | US-LIB-02 AC-06 | INT + E2E | Có ngữ pháp tên "give up"; thêm từ vựng "give up" (và ngược lại) | `/similar?kind=word` trả rỗng; UI không hiện hộp thoại, lưu ngay |
@@ -74,7 +76,7 @@
 | `FR-LIB-ITEM-006` | US-LIB-06 | TC-LIB-023 → 025 |
 | `FR-LIB-ITEM-007` | US-LIB-01, US-LIB-03 | TC-LIB-033 → 037, 054 |
 | `FR-LIB-ITEM-008` | US-LIB-08 | TC-LIB-038 → 044 |
-| `FR-LIB-ITEM-009` | US-LIB-09 | TC-LIB-045 → 049 |
+| `FR-LIB-ITEM-009` | US-LIB-09 | TC-LIB-045 → 049, TC-LIB-055, TC-LIB-056 |
 | `FR-LIB-SEC-001` | US-LIB-07 | TC-LIB-018, 022, 026 → 028, 047 |
 
 Mọi FR và mọi AC đều có ít nhất một test case. TC-LIB-029 → 032 kiểm tra NFR.

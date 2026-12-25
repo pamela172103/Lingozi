@@ -175,7 +175,7 @@ _Wireframe mức thấp (khung xám, đúng bố cục màn hình thật) vẽ b
 ![W-LIB-08 Thêm từ vựng: form mặc định](../wireframes/W-LIB-08.svg)
 
 - Mở từ nút "+ Thêm từ vựng" của thư viện Từ vựng; không có bước chọn loại (chọn thư viện đã là chọn loại).
-- Thứ tự trường: Từ\*, Phiên âm, Nghĩa\*, Loại từ, Ví dụ, Ghi chú. Dấu \* là bắt buộc (Từ, Nghĩa).
+- Thứ tự trường: Từ\*, Phiên âm, Loại từ, Nghĩa\*, Ví dụ, Ghi chú. Dấu \* là bắt buộc (Từ, Nghĩa).
 - Phiên âm tự điền từ nguồn từ điển (Anh-Anh) khi rời ô "Từ"; người dùng sửa được. Loại từ là danh sách chọn: Danh từ, Động từ, Tính từ, Trạng từ, Giới từ, Liên từ, Thán từ, Cụm từ, Khác; để trống được.
 - Đang lưu: nút "Lưu" có spinner, các ô bị khóa, "Hủy" vẫn dùng được.
 - Mỗi lần mở form sinh một `clientRequestId`; bấm Lưu hai lần hoặc gửi lại chỉ tạo một mục.

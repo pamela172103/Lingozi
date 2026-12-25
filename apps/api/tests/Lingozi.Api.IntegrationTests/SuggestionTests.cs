@@ -21,7 +21,7 @@ public sealed class SuggestionTests(SqlServerApiFactory factory)
 
     private static string Query(string kind, string term) => $"/api/library/suggestions?kind={kind}&term={Uri.EscapeDataString(term)}";
 
-    private static readonly WordReference Water = new("/ˈwɔːtə/", ["nước", "tưới nước"]);
+    private static readonly WordReference Water = new("/ˈwɔːtə/", [new("nước", "Danh từ"), new("tưới nước", "Động từ")]);
 
     // US-LIB-09 AC-01 (TC-LIB-045): the user's own meanings of the same term, same kind.
     [Fact]
@@ -31,7 +31,9 @@ public sealed class SuggestionTests(SqlServerApiFactory factory)
         var owner = await SignedInClient.CreateAsync(With(fake));
         var stranger = await SignedInClient.CreateAsync(With(fake));
         using (await owner.PostItemAsync(LibraryTestExtensions.Word("give up", "từ bỏ"))) { }
-        using (await owner.PostItemAsync(LibraryTestExtensions.Word("GIVE   up", "ngừng cố gắng"))) { }
+        var tagged = LibraryTestExtensions.Word("GIVE   up", "ngừng cố gắng");
+        tagged["partOfSpeech"] = "Động từ";
+        using (await owner.PostItemAsync(tagged)) { }
         var grammar = LibraryTestExtensions.Grammar("give up", "x + y");
         grammar["meaning"] = "không phải từ";
         using (await owner.PostItemAsync(grammar)) { }
@@ -42,6 +44,8 @@ public sealed class SuggestionTests(SqlServerApiFactory factory)
         var meanings = (await mine.JsonAsync()).GetProperty("meanings");
         Assert.Equal(2, meanings.GetArrayLength());
         Assert.All(meanings.EnumerateArray(), m => Assert.Equal("own", m.GetProperty("source").GetString()));
+        Assert.Equal("Động từ", meanings[0].GetProperty("partOfSpeech").GetString());
+        Assert.Equal(JsonValueKindNull, meanings[1].GetProperty("partOfSpeech").ValueKind);
         Assert.Equal(OwnMeanings, meanings.EnumerateArray().Select(m => m.GetProperty("text").GetString()).ToArray());
 
         using var theirs = await stranger.SendAsync(HttpMethod.Get, Query("word", "give up"), null);
@@ -67,7 +71,9 @@ public sealed class SuggestionTests(SqlServerApiFactory factory)
         var meanings = body.GetProperty("meanings");
         Assert.Equal("nước", meanings[0].GetProperty("text").GetString());
         Assert.Equal("dictionary", meanings[0].GetProperty("source").GetString());
+        Assert.Equal("Danh từ", meanings[0].GetProperty("partOfSpeech").GetString());
         Assert.Equal("tưới nước", meanings[1].GetProperty("text").GetString());
+        Assert.Equal("Động từ", meanings[1].GetProperty("partOfSpeech").GetString());
     }
 
     // BR-LIB-013: the pronunciation is a word thing only.

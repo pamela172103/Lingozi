@@ -5,7 +5,8 @@ namespace Lingozi.Library.Suggestions;
 
 public sealed record SuggestedIpa(string Value, string Source);
 
-public sealed record SuggestedMeaning(string Text, string Source);
+/// <param name="PartOfSpeech">"Loại từ" of this meaning, or null when unknown. The form filters by it (US-LIB-09 AC-06).</param>
+public sealed record SuggestedMeaning(string Text, string Source, string? PartOfSpeech);
 
 /// <summary>What the form shows while the user types (srs US-LIB-08 and US-LIB-09). Nothing here is written to the database.</summary>
 public sealed record SuggestionsResponse(
@@ -24,6 +25,7 @@ public sealed record SuggestionsResponse(
 /// </summary>
 public sealed partial class SuggestionService(IKnowledgeItems items, IWordReferenceProvider provider, WordReferenceCache cache, ILogger<SuggestionService> logger)
 {
+    /// <summary>Limit for the user's own meanings, and for the source's meanings of each part of speech. The form shows five at once.</summary>
     public const int MaxMeanings = 5;
     public const int MaxExamples = 5;
 
@@ -45,7 +47,7 @@ public sealed partial class SuggestionService(IKnowledgeItems items, IWordRefere
             .Take(MaxMeanings)
             .ToList();
 
-        var meanings = own.Select(text => new SuggestedMeaning(text, "own")).ToList();
+        var meanings = own.Select(meaning => new SuggestedMeaning(meaning.Text, "own", meaning.PartOfSpeech)).ToList();
         var examples = new List<ReferenceExample>();
         SuggestedIpa? ipa = null;
 
@@ -71,10 +73,10 @@ public sealed partial class SuggestionService(IKnowledgeItems items, IWordRefere
 
             foreach (var meaning in reference.VietnameseMeanings)
             {
-                if (meanings.Count >= MaxMeanings) break;
-                if (!meanings.Any(m => string.Equals(m.Text, meaning, StringComparison.OrdinalIgnoreCase)))
+                if (!meanings.Any(m => m.PartOfSpeech == meaning.PartOfSpeech
+                    && string.Equals(m.Text, meaning.Text, StringComparison.OrdinalIgnoreCase)))
                 {
-                    meanings.Add(new SuggestedMeaning(meaning, "dictionary"));
+                    meanings.Add(new SuggestedMeaning(meaning.Text, "dictionary", meaning.PartOfSpeech));
                 }
             }
         }

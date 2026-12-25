@@ -2,11 +2,14 @@ namespace Lingozi.Library.Suggestions;
 
 /// <summary>What an outside source knows about one English word.</summary>
 /// <param name="BritishIpa">Pronunciation explicitly marked as British by the configured source, or null.</param>
-/// <param name="VietnameseMeanings">Vietnamese meanings from the configured source, at most five.</param>
-public sealed record WordReference(string? BritishIpa, IReadOnlyList<string> VietnameseMeanings)
+/// <param name="VietnameseMeanings">Vietnamese meanings from the configured source, at most five for each part of speech, best first.</param>
+public sealed record WordReference(string? BritishIpa, IReadOnlyList<ReferenceMeaning> VietnameseMeanings)
 {
     public IReadOnlyList<ReferenceExample> Examples { get; init; } = [];
 }
+
+/// <param name="PartOfSpeech">One of <see cref="Items.ItemRules.PartsOfSpeech"/>, or null when the source does not say.</param>
+public sealed record ReferenceMeaning(string Text, string? PartOfSpeech);
 
 public sealed record ReferenceExample(string Text, string? Translation);
 

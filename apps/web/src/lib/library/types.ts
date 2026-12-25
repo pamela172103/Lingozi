@@ -42,6 +42,13 @@ export interface ItemPage {
 }
 
 /** GET /api/library/suggestions (US-LIB-08, US-LIB-09). Nothing here is saved until the user keeps it in the form. */
+export interface SuggestedMeaning {
+  text: string;
+  source: "own" | "dictionary";
+  /** "Loại từ" of this meaning; null or missing when unknown. */
+  partOfSpeech?: string | null;
+}
+
 export interface Suggestions {
   provider?: string | null;
   ipa: { value: string; source: "dictionary" } | null;
@@ -49,7 +56,7 @@ export interface Suggestions {
   sourceEnabled: boolean;
   /** False when the configured source failed or timed out (BR-LIB-015). */
   sourceAvailable: boolean;
-  meanings: { text: string; source: "own" | "dictionary" }[];
+  meanings: SuggestedMeaning[];
   /** Optional for compatibility with servers deployed before example suggestions. */
   examples?: ExampleView[];
 }

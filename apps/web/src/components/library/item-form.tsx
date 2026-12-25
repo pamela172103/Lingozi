@@ -30,6 +30,7 @@ import {
   type FormValues,
 } from "@/lib/library/form";
 import { API_KIND, LIMITS, PARTS_OF_SPEECH, libraryPath, type LibraryKind } from "@/lib/library/kinds";
+import { meaningsFor } from "@/lib/library/suggestions";
 import type { ItemDetail, ItemSummary } from "@/lib/library/types";
 import { SuggestionInput } from "./suggestion-input";
 import { SimilarDialog } from "./similar-dialog";
@@ -211,6 +212,7 @@ export function ItemForm({
   // US-LIB-08 and US-LIB-09. The suggested pronunciation is shown in the field until the user edits it; it is not stored in `values`,
   // so the form always submits exactly what it shows (BR-LIB-013).
   const [suggestions, lookupNow] = useSuggestions(API_KIND[kind], values.term);
+  const meanings = meaningsFor(suggestions?.meanings ?? [], values.partOfSpeech);
   const [ipaEdited, setIpaEdited] = useState(false);
   const autoIpa = !editing && !ipaEdited && suggestions?.ipa ? suggestions.ipa.value : null;
   const ipaShown = autoIpa ?? values.ipa;
@@ -466,19 +468,24 @@ export function ItemForm({
               aria-describedby={describedBy}
               placeholder={placeholder}
               onChange={(value) => set(name, value)}
-              options={(suggestions?.meanings ?? []).map((meaning) => ({
+              options={meanings.map((meaning) => ({
                 value: meaning.text,
-                detail: suggestT(
-                  meaning.source === "own"
-                    ? "own"
-                    : suggestions?.provider === "scandict"
-                      ? "sourceScandict"
-                      : "dictionary",
-                ),
+                detail: [
+                  meaning.partOfSpeech,
+                  suggestT(
+                    meaning.source === "own"
+                      ? "own"
+                      : suggestions?.provider === "scandict"
+                        ? "sourceScandict"
+                        : "dictionary",
+                  ),
+                ]
+                  .filter(Boolean)
+                  .join(" · "),
               }))}
               listLabel={suggestT("label")}
               onPick={(index) => {
-                const meaning = suggestions?.meanings[index];
+                const meaning = meanings[index];
                 if (meaning) set("meaning", meaning.text);
               }}
               className={`${areaClass} ${mono ? "font-mono" : ""} ${invalid ? "border-danger" : "border-border-strong"}`}

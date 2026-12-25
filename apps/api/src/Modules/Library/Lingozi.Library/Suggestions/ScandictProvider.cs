@@ -65,19 +65,19 @@ public sealed partial class ScandictProvider(HttpClient client) : IWordReference
             .Select(element => Clean(element.TextContent))
             .FirstOrDefault(text => text.StartsWith('/') && text.EndsWith('/')
                 && text.Length <= Items.ItemRules.IpaMax && Items.ItemRules.IsIpa(text));
-        var meanings = new List<string>();
+        var meanings = new List<ReferenceMeaning>();
         // Scandict names the word's main part of speech in the title, but lists verb senses first and often takes the short gloss
         // from the verb ("mouse" is a noun, its gloss is "Rình bắt đến cùng..."). Senses of the main part of speech go first.
         var gloss = Clean(dictionary.QuerySelector(".dict-top .meaning")?.TextContent);
         var mainPart = MainPartOfSpeech(dictionary);
         var senses = dictionary.QuerySelectorAll(".gramma > ul > li > span")
             .Select(span => (Part: PartOfSpeech(span), Text: Translation(span.TextContent))).ToList();
-        var main = senses.Where(sense => sense.Part == mainPart).Select(sense => sense.Text).ToList();
-        var others = senses.Where(sense => sense.Part != mainPart).Select(sense => sense.Text).ToList();
+        var main = senses.Where(sense => sense.Part == mainPart).ToList();
+        var others = senses.Where(sense => sense.Part != mainPart).ToList();
         var glossIsDoubtful = main.Count > 0 && others.Count > 0 && mainPart is not (null or "verb");
         var beforeGloss = glossIsDoubtful ? DefinitionsBeforeDoubtfulGloss : 0;
-        foreach (var meaning in main.Take(beforeGloss).Append(gloss).Concat(main.Skip(beforeGloss)).Concat(others))
-            AddMeaning(meaning);
+        foreach (var meaning in main.Take(beforeGloss).Append((Part: glossIsDoubtful || main.Count == 0 ? null : mainPart, Text: gloss)).Concat(main.Skip(beforeGloss)).Concat(others))
+            AddMeaning(meaning.Text, Label(meaning.Part));
 
         var examples = new List<ReferenceExample>();
         foreach (var item in dictionary.QuerySelectorAll(".examples > ul > li, .gramma .list-dict > li"))
@@ -94,12 +94,27 @@ public sealed partial class ScandictProvider(HttpClient client) : IWordReference
         }
         return new WordReference(british, meanings) { Examples = examples };
 
-        void AddMeaning(string meaning)
+        void AddMeaning(string text, string? part)
         {
-            if (meanings.Count < SuggestionService.MaxMeanings && meaning.Length is > 0 and <= Items.ItemRules.MeaningMax
-                && !meanings.Contains(meaning, StringComparer.OrdinalIgnoreCase)) meanings.Add(meaning);
+            if (text.Length is > 0 and <= Items.ItemRules.MeaningMax
+                && meanings.Count(meaning => meaning.PartOfSpeech == part) < SuggestionService.MaxMeanings
+                && !meanings.Any(meaning => meaning.PartOfSpeech == part && string.Equals(meaning.Text, text, StringComparison.OrdinalIgnoreCase)))
+                meanings.Add(new ReferenceMeaning(text, part));
         }
     }
+
+    /// <summary>The "Loại từ" of the form for Scandict's English heading; null when there is no match.</summary>
+    private static string? Label(string? part) => part switch
+    {
+        "noun" => "Danh từ",
+        "verb" => "Động từ",
+        "adjective" => "Tính từ",
+        "adverb" => "Trạng từ",
+        "preposition" => "Giới từ",
+        "conjunction" => "Liên từ",
+        "interjection" or "exclamation" => "Thán từ",
+        _ => null,
+    };
 
     /// <summary>"( Noun - Danh từ )" in the page title gives "noun"; null when the title does not say.</summary>
     private static string? MainPartOfSpeech(IElement dictionary) =>

@@ -198,12 +198,12 @@ public sealed class KnowledgeItemService(LibraryDbContext db, TimeProvider clock
         return item;
     }
 
-    public Task<List<string>> OwnMeaningsAsync(Guid userId, ItemKind kind, string normalized, CancellationToken ct)
+    public Task<List<OwnMeaning>> OwnMeaningsAsync(Guid userId, ItemKind kind, string normalized, CancellationToken ct)
     {
         var hash = ItemRules.HashNormalized(normalized);
         return db.Items.AsNoTracking()
             .Where(i => i.UserId == userId && i.Kind == kind && i.NormalizedTermHash == hash && i.NormalizedTerm == normalized && i.Meaning != null)
-            .OrderByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id).Select(i => i.Meaning!).Take(50).ToListAsync(ct);
+            .OrderByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id).Take(50).Select(i => new OwnMeaning(i.Meaning!, i.PartOfSpeech)).ToListAsync(ct);
     }
 
     /// <summary>One page of the user's items of one kind, newest first (BR-LIB-011). <paramref name="page"/> ≥ 1 and <paramref name="pageSize"/> 1–50 are checked by the caller via <see cref="TryNormalizePaging"/>.</summary>

@@ -11,7 +11,7 @@
 
 Là người tự học, tôi muốn lưu từ vựng trong thư viện Từ vựng và lưu cấu trúc ngữ pháp trong thư viện Ngữ pháp, mỗi nơi chỉ có đúng các ô cần thiết, để lưu nhanh và dễ tìm lại.
 
-Quy ước (cập nhật 2026-11-11): hai thư viện tách riêng, không có bước chọn loại. Form Từ vựng gồm Từ\*, Phiên âm, Nghĩa\*, Loại từ, Ví dụ, Ghi chú; form Ngữ pháp gồm Tên cấu trúc\*, Công thức\*, Ý nghĩa, Ví dụ, Ghi chú (\* là bắt buộc), mỗi form một cột theo đúng thứ tự đó. Form không có trường "Nguồn". Gợi ý nghĩa (US-LIB-09) vẫn áp dụng cho ô "Nghĩa" của từ vựng.
+Quy ước (cập nhật 2026-11-11): hai thư viện tách riêng, không có bước chọn loại. Form Từ vựng gồm Từ\*, Phiên âm, Loại từ, Nghĩa\*, Ví dụ, Ghi chú; form Ngữ pháp gồm Tên cấu trúc\*, Công thức\*, Ý nghĩa, Ví dụ, Ghi chú (\* là bắt buộc), mỗi form một cột theo đúng thứ tự đó. Form không có trường "Nguồn". Gợi ý nghĩa (US-LIB-09) vẫn áp dụng cho ô "Nghĩa" của từ vựng.
 
 **Trong phạm vi:**
 
@@ -34,7 +34,7 @@ Quy ước (cập nhật 2026-11-11): hai thư viện tách riêng, không có b
 **`FR-LIB-ITEM-007` — Hai thư viện tách nhau (Từ vựng, Ngữ pháp), form và nhãn riêng cho từng thư viện**
 
 - Input: thư viện đang mở (route `/library/vocabulary` hoặc `/library/grammar`); `kind` trong body khi lưu.
-- Xử lý: Web dựng form theo thư viện và đặt `kind` tương ứng (`word` hoặc `grammar`); form từ vựng gồm Từ\*, Phiên âm, Nghĩa\*, Loại từ, Ví dụ, Ghi chú; form ngữ pháp gồm Tên cấu trúc\*, Công thức\*, Ý nghĩa, Ví dụ, Ghi chú (BR-LIB-012, BR-LIB-017). API vẫn kiểm tra `kind` và từ chối giá trị ngoài danh mục hoặc thiếu.
+- Xử lý: Web dựng form theo thư viện và đặt `kind` tương ứng (`word` hoặc `grammar`); form từ vựng gồm Từ\*, Phiên âm, Loại từ, Nghĩa\*, Ví dụ, Ghi chú; form ngữ pháp gồm Tên cấu trúc\*, Công thức\*, Ý nghĩa, Ví dụ, Ghi chú (BR-LIB-012, BR-LIB-017). API vẫn kiểm tra `kind` và từ chối giá trị ngoài danh mục hoặc thiếu.
 - Output: Form của đúng thư viện; hoặc `400 ERR-LIB-400-01` ở trường `kind`.
 
 **`FR-LIB-ITEM-001` — Tạo từ vựng hoặc ngữ pháp kèm ví dụ**
@@ -72,7 +72,7 @@ Theo `rules/03` và `rules/11`. Nội dung chính thức nằm ở [README.md](R
 ### 2.4 Yêu cầu phi chức năng (NFR)
 
 - `NFR-A11Y-001`: Form có nhãn hiển thị; thêm và xóa ví dụ bằng bàn phím; xóa ví dụ thì focus chuyển sang ví dụ kế bên; dialog giữ focus bên trong; gợi ý cập nhật có `aria-live="polite"`.
-- `NFR-UX-001`: Form thêm và sửa là một cột rộng tối đa 720 px, các ô xếp từ trên xuống đúng thứ tự trường của thư viện (Từ vựng: Từ, Phiên âm, Nghĩa, Loại từ, Ví dụ, Ghi chú; Ngữ pháp: Tên cấu trúc, Công thức, Ý nghĩa, Ví dụ, Ghi chú); nút Hủy và Lưu ở cuối form; không cuộn ngang. Danh sách là lưới thẻ 2 cột ở ≥ 1280 px, 1 cột ở < 1024 px.
+- `NFR-UX-001`: Form thêm và sửa là một cột rộng tối đa 720 px, các ô xếp từ trên xuống đúng thứ tự trường của thư viện (Từ vựng: Từ, Phiên âm, Loại từ, Nghĩa, Ví dụ, Ghi chú; Ngữ pháp: Tên cấu trúc, Công thức, Ý nghĩa, Ví dụ, Ghi chú); nút Hủy và Lưu ở cuối form; không cuộn ngang. Danh sách là lưới thẻ 2 cột ở ≥ 1280 px, 1 cột ở < 1024 px.
 - `NFR-PERF-001`: GET danh sách và chi tiết, POST, PUT có P95 ≤ 300 ms với 5.000 mục mỗi người; đo trên staging. Index (`UserId`, `CreatedAt` DESC) và (`UserId`, `NormalizedTerm`) theo ERD.
 
 ## 3. Luồng
@@ -83,7 +83,7 @@ _Skill `user-flow`: màn hình và chuyển đổi, kèm các trạng thái giao
 
 ```mermaid
 flowchart TD
-    T{Thư viện đang mở} -- Từ vựng: + Thêm từ vựng --> W[/library/vocabulary/new<br/>Từ* · Phiên âm · Nghĩa* · Loại từ · Ví dụ · Ghi chú/]
+    T{Thư viện đang mở} -- Từ vựng: + Thêm từ vựng --> W[/library/vocabulary/new<br/>Từ* · Phiên âm · Loại từ · Nghĩa* · Ví dụ · Ghi chú/]
     T -- Ngữ pháp: + Thêm ngữ pháp --> G[/library/grammar/new<br/>Tên cấu trúc* · Công thức* · Ý nghĩa · Ví dụ · Ghi chú/]
     W --> V{Hợp lệ?}
     G --> V
@@ -141,7 +141,7 @@ _Skill `ac`. Văn bản Gherkin trùng với [user story](../requirements/user-s
 Scenario: AC-01 Mỗi thư viện có form riêng
   Given tôi đang ở thư viện "Từ vựng"
   When tôi bấm "Thêm từ vựng"
-  Then tôi thấy form với các ô theo thứ tự: "Từ" (bắt buộc), "Phiên âm", "Nghĩa" (bắt buộc), "Loại từ", "Ví dụ", "Ghi chú", "Bộ từ" (bắt buộc)
+  Then tôi thấy form với các ô theo thứ tự: "Từ" (bắt buộc), "Phiên âm", "Loại từ", "Nghĩa" (bắt buộc), "Ví dụ", "Ghi chú", "Bộ từ" (bắt buộc)
   And không có ô "Tên cấu trúc", "Công thức" hay "Ý nghĩa"
   Given tôi đang ở thư viện "Ngữ pháp"
   When tôi bấm "Thêm ngữ pháp"
@@ -229,7 +229,7 @@ _Wireframe mức thấp (khung xám, đúng bố cục màn hình thật) vẽ b
 ![W-LIB-08 Thêm từ vựng: form mặc định](../wireframes/W-LIB-08.svg)
 
 - Mở từ nút "+ Thêm từ vựng" của thư viện Từ vựng; không có bước chọn loại (chọn thư viện đã là chọn loại).
-- Thứ tự trường: Từ\*, Phiên âm, Nghĩa\*, Loại từ, Ví dụ, Ghi chú. Dấu \* là bắt buộc (Từ, Nghĩa).
+- Thứ tự trường: Từ\*, Phiên âm, Loại từ, Nghĩa\*, Ví dụ, Ghi chú. Dấu \* là bắt buộc (Từ, Nghĩa).
 - Phiên âm tự điền từ nguồn từ điển (Anh-Anh) khi rời ô "Từ"; người dùng sửa được. Loại từ là danh sách chọn: Danh từ, Động từ, Tính từ, Trạng từ, Giới từ, Liên từ, Thán từ, Cụm từ, Khác; để trống được.
 - Đang lưu: nút "Lưu" có spinner, các ô bị khóa, "Hủy" vẫn dùng được.
 - Mỗi lần mở form sinh một `clientRequestId`; bấm Lưu hai lần hoặc gửi lại chỉ tạo một mục.
@@ -315,7 +315,7 @@ Phản hồi `201` (chi tiết mục, có `version`), kèm header `Location`. L�
 | `TC-LIB-004` | INT | term 1000 và 1001 ký tự; meaning (word) 2000 và 2001; formula 1000 và 1001; 20 và 21 ví dụ; note 4000 và 4001 | Đúng giới hạn: 201; vượt: 400-01 |
 | `TC-LIB-005` | INT | POST 2 lần cùng `clientRequestId`, gồm cả gửi song song | Đúng 1 dòng trong database; lần sau trả 200 với cùng `id` |
 | `TC-LIB-006` | INT | Seed 10.000 mục (insert hàng loạt bằng SQL) → POST | 422 ERR-LIB-422-01 |
-| `TC-LIB-033` | E2E | Mở thư viện Từ vựng rồi bấm "+ Thêm từ vựng"; mở thư viện Ngữ pháp rồi bấm "+ Thêm ngữ pháp" | Form từ vựng có đúng 6 ô theo thứ tự Từ, Phiên âm, Nghĩa, Loại từ, Ví dụ, Ghi chú; form ngữ pháp có đúng 5 ô theo thứ tự Tên cấu trúc, Công thức, Ý nghĩa, Ví dụ, Ghi chú; không có ô hay nút chọn loại ở cả hai |
+| `TC-LIB-033` | E2E | Mở thư viện Từ vựng rồi bấm "+ Thêm từ vựng"; mở thư viện Ngữ pháp rồi bấm "+ Thêm ngữ pháp" | Form từ vựng có đúng 6 ô theo thứ tự Từ, Phiên âm, Loại từ, Nghĩa, Ví dụ, Ghi chú; form ngữ pháp có đúng 5 ô theo thứ tự Tên cấu trúc, Công thức, Ý nghĩa, Ví dụ, Ghi chú; không có ô hay nút chọn loại ở cả hai |
 | `TC-LIB-034` | E2E | Mở form thêm từ vựng, nhập "give up", để trống "Nghĩa", Lưu; rồi nhập "từ bỏ" và Lưu | Lần đầu: lỗi "Vui lòng nhập nghĩa." dưới ô Nghĩa, không lưu; lần sau lưu được |
 | `TC-LIB-035` | E2E | Mở form thêm ngữ pháp; để trống "Tên cấu trúc", Lưu; nhập "Present perfect", để trống "Công thức", Lưu; nhập "have/has + V3", Lưu | Lỗi "Vui lòng nhập tên cấu trúc.", rồi "Vui lòng nhập công thức."; cuối cùng lưu được với `kind=grammar` |
 | `TC-LIB-036` | INT + E2E | Mở hai form thêm; POST với `kind=idiom` (mã ngoài Vòng 1) | UI không có ô chọn loại; API trả 400-01 ở trường `kind`; không tạo mục |

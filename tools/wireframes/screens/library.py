@@ -76,9 +76,9 @@ def vocab_form(term="", ipa="", meaning="", pos="", examples_=(), note_="", erro
     return Card(
         Field("Từ", term, req=True, error=e.get("term"), placeholder="Ví dụ: give up"),
         Field("Phiên âm", ipa, placeholder="Tự điền từ từ điển (Anh-Anh), bạn có thể sửa", tag=ipa_tag, help=ipa_help),
+        Field("Loại từ", pos or "Chọn loại từ", kind="select"),
         Field("Nghĩa", meaning, req=True, kind="area", rows=2, error=e.get("meaning"), placeholder="Nhập nghĩa của từ"),
         Chips(*chips) if chips else None,
-        Field("Loại từ", pos or "Chọn loại từ", kind="select"),
         ex, Field("Ghi chú", note_, kind="area", rows=2, placeholder="Cách dùng, lưu ý cá nhân"),
         Divider(), buttons(primary, pkind), pad=28, gap=18)
 
@@ -193,7 +193,7 @@ def w07():
 # ---------------------------------------------------------------- create (US-LIB-01)
 @screen("W-LIB-08", F, "Thêm từ vựng: form mặc định (`/library/vocabulary/new`)", [
     "Mở từ nút \"+ Thêm từ vựng\" của thư viện Từ vựng; không có bước chọn loại (chọn thư viện đã là chọn loại).",
-    "Thứ tự trường: Từ\\*, Phiên âm, Nghĩa\\*, Loại từ, Ví dụ, Ghi chú. Dấu \\* là bắt buộc (Từ, Nghĩa).",
+    "Thứ tự trường: Từ\\*, Phiên âm, Loại từ, Nghĩa\\*, Ví dụ, Ghi chú. Dấu \\* là bắt buộc (Từ, Nghĩa).",
     "Phiên âm tự điền từ nguồn từ điển (Anh-Anh) khi rời ô \"Từ\"; người dùng sửa được. Loại từ là danh sách chọn: Danh từ, Động từ, Tính từ, Trạng từ, Giới từ, Liên từ, Thán từ, Cụm từ, Khác; để trống được.",
     "Đang lưu: nút \"Lưu\" có spinner, các ô bị khóa, \"Hủy\" vẫn dùng được.",
     "Mỗi lần mở form sinh một `clientRequestId`; bấm Lưu hai lần hoặc gửi lại chỉ tạo một mục.",
@@ -447,10 +447,11 @@ def w31():
 
 
 # ---------------------------------------------------------------- meaning suggestions (US-LIB-09)
-def meaning_fragment(value="", chips=None, error=None, example_menu=False):
+def meaning_fragment(value="", chips=None, error=None, example_menu=False, pos=None):
     menu = Card(*(Col(Text(option.label, 14), Muted(option.sub or "", 12), gap=4)
                   for option in (chips or [])), pad=12, gap=14) if chips and not value else None
     return Fragment(Card(Field("Từ", "abandon", req=True),
+                         Field("Loại từ", pos or "Chọn loại từ", kind="select"),
                          Col(Field("Nghĩa", value, req=True, kind="area", rows=2, placeholder="Nhập nghĩa của từ"),
                              menu, gap=0),
                          Col(Field("Câu ví dụ", "", placeholder="Chọn hoặc nhập ví dụ"),
@@ -470,9 +471,11 @@ def w32():
 
 @screen("W-LIB-33", F, "Gợi ý nghĩa: từ mục của bạn và từ điển", [
     "Tối đa 5 gợi ý; gợi ý của chính người dùng luôn hiện trước gợi ý từ điển.",
+    "Khi đã chọn \"Loại từ\": chỉ hiện nghĩa thuộc loại từ đó và nghĩa của người dùng chưa chọn loại từ. Nếu không có, chỉ hiện nghĩa chưa rõ loại từ. Đổi loại từ thì danh sách đổi theo, không xóa nghĩa đã nhập.",
+    "Mỗi gợi ý có nhãn loại từ (khi biết) và nhãn nguồn.",
 ])
 def w33():
-    return meaning_fragment(chips=[Chip("từ bỏ", "Từ mục của bạn"), Chip("ngừng cố gắng", "Từ mục của bạn"), Chip("từ bỏ; bỏ lại phía sau", "Scandict")], example_menu=True)
+    return meaning_fragment(chips=[Chip("từ bỏ", "Từ mục của bạn"), Chip("ngừng cố gắng", "Động từ · Từ mục của bạn"), Chip("từ bỏ; bỏ lại phía sau", "Động từ · Nguồn: Scandict")], example_menu=True, pos="Động từ")
 
 
 @screen("W-LIB-34", F, "Gợi ý nghĩa: không có gợi ý", [

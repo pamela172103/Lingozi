@@ -82,7 +82,7 @@ Mô tả Input, Xử lý, Output của từng FR nằm trong file SRS của stor
 | `BR-LIB-011` | Phân trang | Liệt kê | `kind` (`word` hoặc `grammar`) bắt buộc: mỗi thư viện chỉ liệt kê mục cùng loại. `page` ≥ 1 (mặc định 1), `pageSize` 1–50 (mặc định 20; lớn hơn thì giới hạn về 50). Sắp theo `CreatedAt` giảm dần, rồi `Id` giảm dần để thứ tự ổn định | — |
 | `BR-LIB-012` | Trường bắt buộc theo loại | Tạo hoặc sửa | `word` (Từ vựng): bắt buộc "Từ" (`term`) và "Nghĩa" (`meaning`). `grammar` (Ngữ pháp): bắt buộc "Tên cấu trúc" (`term`) và "Công thức" (`formula`). Ý nghĩa (ngữ pháp), ví dụ, ghi chú, phiên âm và loại từ không bắt buộc. Form không có trường nguồn | — |
 | `BR-LIB-013` | Phiên âm IPA | Tạo hoặc sửa | **Nguồn và giọng:** chỉ tự điền phiên âm có nhãn Anh-Anh, tức là mục phonetics có `audio` kết thúc bằng `-uk.mp3`; không có thì để trống. Không dùng phiên âm không nhãn hoặc nhãn Anh-Mỹ. Khi hiển thị, ghi "Nguồn: Wiktionary, CC BY-SA 3.0" (ghi nguồn bắt buộc theo giấy phép). Chỉ có với `word`; với `grammar` `ipa` phải null. Sau khi trim, 1–200 ký tự; chỉ chứa ký tự IPA (chữ cái ASCII a–z, nhóm Unicode IPA Extensions và Spacing Modifier Letters, dấu kết hợp, và các chữ Latin/Hy Lạp mà IPA mượn: æ ð ŋ œ θ β χ), `/ [ ] ( ) . ‿` và dấu cách; không chứa `<`, `>`, `&` hay ký tự điều khiển. `IpaSource` = 1 (từ điển) khi giá trị khớp đúng gợi ý nhận được lúc lưu, ngược lại = 2 (người dùng); null khi `ipa` null | Khi nguồn không có phiên âm, người dùng tự nhập thì `IpaSource` = 2 |
-| `BR-LIB-014` | Gợi ý nghĩa và phiên âm | Gọi gợi ý | Gợi ý chỉ lấy từ (a) mục của **chính người dùng** có cùng `NormalizedTerm`, và (b) nguồn từ điển được cấu hình (ADR 0007). Không bao giờ lấy dữ liệu của người dùng khác. Gợi ý chỉ điền vào form khi người dùng bấm; API không tự ghi gợi ý vào mục | — |
+| `BR-LIB-014` | Gợi ý nghĩa và phiên âm | Gọi gợi ý | Gợi ý chỉ lấy từ (a) mục của **chính người dùng** có cùng `NormalizedTerm`, và (b) nguồn từ điển được cấu hình (ADR 0007). Không bao giờ lấy dữ liệu của người dùng khác. Gợi ý chỉ điền vào form khi người dùng bấm; API không tự ghi gợi ý vào mục. Khi đã chọn loại từ, form chỉ gợi ý nghĩa thuộc loại từ đó và nghĩa của người dùng chưa có loại từ | Không có nghĩa phù hợp: chỉ gợi ý nghĩa chưa rõ loại từ, không gợi ý nghĩa đã biết thuộc loại từ khác |
 | `BR-LIB-015` | Lỗi nguồn từ điển | Gọi nguồn | Timeout 3 giây. Lỗi hoặc timeout của nguồn **không phải lỗi nghiệp vụ**: API trả 200 với danh sách gợi ý rỗng kèm `sourceAvailable = false`, UI hiện dòng "Không lấy được phiên âm tự động" và cho phép nhập tay. Log ghi tên nguồn và loại lỗi, không ghi từ tra cứu gắn với người dùng | — |
 | `BR-LIB-016` | Loại từ | Tạo hoặc sửa | `partOfSpeech` chỉ dùng cho `word`, không bắt buộc. Giá trị thuộc danh sách: Danh từ, Động từ, Tính từ, Trạng từ, Giới từ, Liên từ, Thán từ, Cụm từ, Khác. Giá trị khác bị từ chối với ERR-LIB-400-01 ở trường `partOfSpeech`. Với `grammar` luôn là null | — |
 | `BR-LIB-017` | Hai thư viện tách nhau | Mở, liệt kê, tạo, xem, sửa, xóa, gợi ý | Từ vựng (`/library/vocabulary`, `kind` = `word`) và Ngữ pháp (`/library/grammar`, `kind` = `grammar`) là hai mục riêng trong menu. Danh sách, form, gợi ý mục tương tự và gợi ý nghĩa chỉ dùng mục cùng loại. Mục mở bằng route của thư viện kia thì web hiện "Không tìm thấy" như ERR-LIB-404-01. Giới hạn 10.000 mục (BR-LIB-005) tính chung cả hai thư viện | — |
@@ -132,7 +132,7 @@ Mô tả Input, Xử lý, Output của từng FR nằm trong file SRS của stor
 | --- | --- | --- | --- |
 | `GET /api/library/items?kind=word&page=1&pageSize=20` | — | `200 { items: Summary[], page, pageSize, totalCount }` | 400-01 |
 | `GET /api/library/items/similar?kind=&term=` | — | `200 { items: Summary[] (tối đa 5, cùng `kind`), totalCount }`; `term` rỗng thì danh sách rỗng | 400-01 (`term` > 1000 ký tự, thiếu `kind`) |
-| `GET /api/library/suggestions?term=&kind=` | — | `200 { ipa: { value, source: "dictionary" } \| null, sourceEnabled: bool, sourceAvailable: bool, provider: string \| null, meanings: [{ text, source: "own" \| "dictionary" }], examples: [{ text, translation: string \| null }] }` (tối đa 5 nghĩa; `ipa` chỉ khi `kind = word`; `sourceEnabled = false` khi chưa bật nguồn ngoài, khi đó không có yêu cầu nào ra ngoài) | 400-01 |
+| `GET /api/library/suggestions?term=&kind=` | — | `200 { ipa: { value, source: "dictionary" } \| null, sourceEnabled: bool, sourceAvailable: bool, provider: string \| null, meanings: [{ text, source: "own" \| "dictionary", partOfSpeech: string \| null }], examples: [{ text, translation: string \| null }] }` (tối đa 5 nghĩa của người dùng và 5 nghĩa từ điển mỗi loại từ; `ipa` chỉ khi `kind = word`; `sourceEnabled = false` khi chưa bật nguồn ngoài, khi đó không có yêu cầu nào ra ngoài) | 400-01 |
 | `POST /api/library/items` | `Input` + `clientRequestId` (uuid, bắt buộc) | `201 Detail` + `Location`; `200 Detail` nếu `clientRequestId` đã dùng (BR-LIB-008) | 400-01, 400-02, 422-01 |
 | `GET /api/library/items/{id}` | — | `200 Detail` | 404-01 |
 | `PUT /api/library/items/{id}` | `Input` (`kind` phải bằng `kind` của mục, BR-LIB-002) + `version` (bắt buộc) | `200 Detail` (có `version` mới) | 400-01, 400-02, 404-01, 409-01 kèm `current: Detail` |
@@ -172,7 +172,7 @@ Mọi route nằm trong app shell có sidebar ([design system](../../../architec
 | `NFR-PRIV-001` | Integration test truy cập chéo cho mọi endpoint (US-LIB-07); truy cập tài nguyên người khác trả 404. |
 | `NFR-PERF-001` | GET danh sách và chi tiết, POST, PUT có P95 ≤ 300 ms với 5.000 mục mỗi người; đo trên staging. Index (`UserId`, `CreatedAt` DESC) và (`UserId`, `NormalizedTerm`) theo ERD. |
 | `NFR-A11Y-001` | Form có nhãn hiển thị; thêm và xóa ví dụ bằng bàn phím; xóa ví dụ thì focus chuyển sang ví dụ kế bên; dialog giữ focus bên trong; gợi ý cập nhật có `aria-live="polite"`. |
-| `NFR-UX-001` | Form thêm và sửa là một cột rộng tối đa 720 px, các ô xếp từ trên xuống đúng thứ tự trường của thư viện (Từ vựng: Từ, Phiên âm, Nghĩa, Loại từ, Ví dụ, Ghi chú; Ngữ pháp: Tên cấu trúc, Công thức, Ý nghĩa, Ví dụ, Ghi chú); nút Hủy và Lưu ở cuối form; không cuộn ngang. Danh sách là lưới thẻ 2 cột ở ≥ 1280 px, 1 cột ở < 1024 px. |
+| `NFR-UX-001` | Form thêm và sửa là một cột rộng tối đa 720 px, các ô xếp từ trên xuống đúng thứ tự trường của thư viện (Từ vựng: Từ, Phiên âm, Loại từ, Nghĩa, Ví dụ, Ghi chú; Ngữ pháp: Tên cấu trúc, Công thức, Ý nghĩa, Ví dụ, Ghi chú); nút Hủy và Lưu ở cuối form; không cuộn ngang. Danh sách là lưới thẻ 2 cột ở ≥ 1280 px, 1 cột ở < 1024 px. |
 
 ### 4.5 Ma trận lỗi tổng hợp (ERR)
 
@@ -210,7 +210,7 @@ Lỗi xác thực (401, 400-05) theo [FEAT-01](../../accounts/srs/README.md). N�
 | `FR-LIB-ITEM-006` | US-LIB-06 | TC-LIB-023 → 025 |
 | `FR-LIB-ITEM-007` | US-LIB-01, US-LIB-03 | TC-LIB-033 → 037, 054 |
 | `FR-LIB-ITEM-008` | US-LIB-08 | TC-LIB-038 → 044 |
-| `FR-LIB-ITEM-009` | US-LIB-09 | TC-LIB-045 → 049 |
+| `FR-LIB-ITEM-009` | US-LIB-09 | TC-LIB-045 → 049, TC-LIB-055, TC-LIB-056 |
 | `FR-LIB-SEC-001` | US-LIB-07 | TC-LIB-018, 022, 026 → 028, 047 |
 
 Mọi FR và mọi AC đều có ít nhất một test case. TC-LIB-029 → 032 kiểm tra NFR.

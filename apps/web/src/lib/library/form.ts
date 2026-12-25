@@ -28,9 +28,9 @@ export type FieldError = "required" | "tooLong" | "invalidIpa" | "tooMany" | "in
 /** Field names as the API reports them (`errors` in ERR-LIB-400-01), e.g. `term`, `examples[0].text`. */
 export type FieldErrors = Record<string, FieldError>;
 
-/** The order of the fields on each form (US-LIB-01 quy ước 2026-11-11). */
+/** The order of the fields on each form (US-LIB-01, owner's order of 2026-12-25). */
 export const FIELD_ORDER: Record<LibraryKind, readonly string[]> = {
-  vocabulary: ["term", "ipa", "meaning", "partOfSpeech", "examples", "note"],
+  vocabulary: ["term", "ipa", "partOfSpeech", "meaning", "examples", "note"],
   grammar: ["term", "formula", "meaning", "examples", "note"],
 };
 

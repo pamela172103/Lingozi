@@ -163,7 +163,7 @@ Trước khi kết thúc mỗi phiên làm việc:
 
 ### Quy ước chủ dự án đã chốt (đừng hỏi lại)
 
-- Thứ tự trường trên form: Từ vựng = Từ\*, Phiên âm, Nghĩa\*, Loại từ, Ví dụ, Ghi chú; Ngữ pháp = Tên cấu trúc\*, Công thức\*, Ý nghĩa, Ví dụ, Ghi chú. Không có trường "Nguồn". Mỗi form một cột.
+- Thứ tự trường trên form: Từ vựng = Từ\*, Phiên âm, Loại từ, Nghĩa\*, Ví dụ, Ghi chú; Ngữ pháp = Tên cấu trúc\*, Công thức\*, Ý nghĩa, Ví dụ, Ghi chú. Không có trường "Nguồn". Mỗi form một cột.
 - Từ vựng và Ngữ pháp là hai thư viện riêng trong menu, không có bước "chọn loại".
 - Màn hình đăng nhập và nhập mã không theo theme; nút Google và Facebook hiện nhưng `disabled` cho tới US-AUTH-04, 05.
 - Người dùng là BA, dùng Windows và PowerShell: đưa lệnh PowerShell khi hướng dẫn chạy; trả lời bằng tiếng Việt.

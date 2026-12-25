@@ -50,13 +50,13 @@ describe("ItemForm — vocabulary (W-LIB-08)", () => {
     findSimilarItems.mockResolvedValue(none);
   });
 
-  it("has Từ, Phiên âm, Nghĩa, Loại từ, Ví dụ, Ghi chú in that order and marks Từ and Nghĩa as required (AC-01)", () => {
+  it("has Từ, Phiên âm, Loại từ, Nghĩa, Ví dụ, Ghi chú in that order and marks Từ and Nghĩa as required (AC-01)", () => {
     renderVocabularyForm();
 
     const labels = screen
       .getAllByText(/^(Từ|Phiên âm|Nghĩa|Loại từ|Ví dụ|Ghi chú)( \*)?$/u, { selector: "label, h2" })
       .map((el) => el.textContent);
-    expect(labels).toEqual(["Từ *", "Phiên âm", "Nghĩa *", "Loại từ", "Ví dụ", "Ghi chú"]);
+    expect(labels).toEqual(["Từ *", "Phiên âm", "Loại từ", "Nghĩa *", "Ví dụ", "Ghi chú"]);
     expect(screen.queryByLabelText(/Công thức|Tên cấu trúc|Ý nghĩa/u)).not.toBeInTheDocument();
     expect(screen.queryByText(/loại nội dung|chọn loại$/iu)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Hủy" })).toHaveAttribute("href", "/library/vocabulary");
@@ -667,6 +667,32 @@ describe("ItemForm — pronunciation and meaning suggestions (US-LIB-08, US-LIB-
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     fill(/^Nghĩa \*$/u, "từ bỏ, dừng lại");
     expect(screen.getByLabelText(/^Nghĩa \*$/u)).toHaveValue("từ bỏ, dừng lại");
+  });
+
+  it("asks for 'Loại từ' before the meaning and suggests meanings of the chosen kind (US-LIB-09 AC-06)", async () => {
+    findSuggestionsMock.mockResolvedValue({
+      ...water,
+      provider: "scandict",
+      meanings: [
+        { text: "loài gặm nhấm", source: "dictionary", partOfSpeech: "Danh từ" },
+        { text: "đi lén lút", source: "dictionary", partOfSpeech: "Động từ" },
+      ],
+    });
+    renderVocabularyForm();
+    fill(/^Từ/u, "mouse");
+    await screen.findByDisplayValue("/ˈwɔːtə/");
+    const kind = screen.getByLabelText("Loại từ");
+    const meaning = screen.getByLabelText(/^Nghĩa \*$/u);
+    expect(kind.compareDocumentPosition(meaning) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    fireEvent.change(kind, { target: { value: "Động từ" } });
+    fireEvent.focus(meaning);
+    expect(screen.getAllByRole("option", { name: /Scandict/u })).toHaveLength(1);
+    const verb = screen.getByRole("option", { name: /đi lén lút/u });
+    expect(verb).toHaveTextContent("Động từ · Nguồn: Scandict");
+    fireEvent.click(verb);
+    expect(meaning).toHaveValue("đi lén lút");
+    expect(findSuggestionsMock).toHaveBeenCalledTimes(1);
   });
 
   it("grammar suggests meanings for 'Ý nghĩa' without any pronunciation (US-LIB-09 AC-03 scope)", async () => {

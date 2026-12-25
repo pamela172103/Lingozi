@@ -9,13 +9,13 @@
 
 Là người tự học, tôi muốn lưu từ vựng trong thư viện Từ vựng và lưu cấu trúc ngữ pháp trong thư viện Ngữ pháp, mỗi nơi chỉ có đúng các ô cần thiết, để lưu nhanh và dễ tìm lại.
 
-Quy ước (cập nhật 2026-11-11): hai thư viện tách riêng, không có bước chọn loại. Form Từ vựng gồm các ô theo thứ tự: Từ\*, Phiên âm, Nghĩa\*, Loại từ, Ví dụ, Ghi chú. Form Ngữ pháp gồm: Tên cấu trúc\*, Công thức\*, Ý nghĩa, Ví dụ, Ghi chú. Dấu \* là bắt buộc; các trường còn lại không bắt buộc. Form không có trường "Nguồn". Mỗi form là một cột, các ô xếp từ trên xuống theo đúng thứ tự trên. Gợi ý nghĩa (US-LIB-09) vẫn áp dụng cho ô "Nghĩa" của từ vựng.
+Quy ước (cập nhật 2026-11-11): hai thư viện tách riêng, không có bước chọn loại. Form Từ vựng gồm các ô theo thứ tự: Từ\*, Phiên âm, Loại từ, Nghĩa\*, Ví dụ, Ghi chú. Form Ngữ pháp gồm: Tên cấu trúc\*, Công thức\*, Ý nghĩa, Ví dụ, Ghi chú. Dấu \* là bắt buộc; các trường còn lại không bắt buộc. Form không có trường "Nguồn". Mỗi form là một cột, các ô xếp từ trên xuống theo đúng thứ tự trên. Gợi ý nghĩa (US-LIB-09) vẫn áp dụng cho ô "Nghĩa" của từ vựng.
 
 ```gherkin
 Scenario: AC-01 Mỗi thư viện có form riêng
   Given tôi đang ở thư viện "Từ vựng"
   When tôi bấm "Thêm từ vựng"
-  Then tôi thấy form với các ô theo thứ tự: "Từ" (bắt buộc), "Phiên âm", "Nghĩa" (bắt buộc), "Loại từ", "Ví dụ", "Ghi chú", "Bộ từ" (bắt buộc)
+  Then tôi thấy form với các ô theo thứ tự: "Từ" (bắt buộc), "Phiên âm", "Loại từ", "Nghĩa" (bắt buộc), "Ví dụ", "Ghi chú", "Bộ từ" (bắt buộc)
   And không có ô "Tên cấu trúc", "Công thức" hay "Ý nghĩa"
   Given tôi đang ở thư viện "Ngữ pháp"
   When tôi bấm "Thêm ngữ pháp"
@@ -318,4 +318,15 @@ Scenario: AC-04 Bấm gợi ý mới điền
 Scenario: AC-05 Không có gợi ý
   When không có nguồn nào trả nghĩa cho từ tôi nhập
   Then không hiện gợi ý, không có thông báo lỗi, và ô nghĩa vẫn trống để tôi tự nhập (nghĩa của từ vựng là bắt buộc, BR-LIB-001)
+
+Scenario: AC-06 Gợi ý nghĩa theo loại từ đã chọn
+  Given từ điển có nghĩa danh từ và nghĩa động từ cho từ "mouse"
+  When tôi nhập "mouse", chọn "Loại từ" là "Danh từ" rồi chuyển sang ô "Nghĩa"
+  Then danh sách chỉ gợi ý nghĩa danh từ và nghĩa tôi đã lưu mà chưa chọn loại từ, mỗi gợi ý có nhãn loại từ khi biết
+  And khi tôi đổi "Loại từ", danh sách đổi theo mà không xóa nghĩa tôi đã nhập
+
+Scenario: AC-07 Không có nghĩa thuộc loại từ đã chọn
+  Given tôi đã chọn một loại từ mà nguồn không có nghĩa tương ứng
+  When tôi chuyển sang ô "Nghĩa"
+  Then danh sách chỉ gợi ý các nghĩa chưa rõ loại từ (nếu có), không gợi ý nghĩa đã biết thuộc loại từ khác
 ```

@@ -120,9 +120,12 @@ internal sealed class MongoLibrary(MongoStorage storage, TimeProvider clock) : I
         return new(items.Select(Summary).ToArray(), count);
     }
 
-    public Task<List<string>> OwnMeaningsAsync(Guid userId, ItemKind kind, string normalized, CancellationToken ct) =>
-        Items.Find(i => i.UserId == userId && i.Kind == kind && i.NormalizedTerm == normalized && i.Meaning != null)
-            .SortByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id).Limit(50).Project(i => i.Meaning!).ToListAsync(ct);
+    public async Task<List<OwnMeaning>> OwnMeaningsAsync(Guid userId, ItemKind kind, string normalized, CancellationToken ct)
+    {
+        var rows = await Items.Find(i => i.UserId == userId && i.Kind == kind && i.NormalizedTerm == normalized && i.Meaning != null)
+            .SortByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id).Limit(50).Project(i => new { i.Meaning, i.PartOfSpeech }).ToListAsync(ct);
+        return rows.ConvertAll(row => new OwnMeaning(row.Meaning!, row.PartOfSpeech));
+    }
 
     public async Task<ItemDetail?> GetAsync(Guid userId, Guid id, CancellationToken ct)
     {

@@ -26,7 +26,7 @@ public sealed class ScandictProviderTests
         var reference = ScandictProvider.Parse(Page);
         Assert.NotNull(reference);
         Assert.Equal("/əˈbændən/", reference.BritishIpa);
-        Assert.Equal(Definitions, reference.VietnameseMeanings);
+        Assert.Equal(Definitions, reference.VietnameseMeanings.Select(m => m.Text));
         Assert.Equal(2, reference.Examples.Count);
         Assert.Equal(new ReferenceExample("We abandoned the old car", "Chúng tôi bỏ lại chiếc xe cũ"), reference.Examples[0]);
         Assert.Equal(new ReferenceExample("To abandon a hope", "Từ bỏ hy vọng"), reference.Examples[1]);
@@ -43,8 +43,17 @@ public sealed class ScandictProviderTests
               <li>Device <span>( thiết bị điều khiển con trỏ )</span></li><li>Bruise <span>( vết bầm )</span></li></ul></div>
         </div>
         """;
-    private static readonly string[] NounFirst = ["loài gặm nhấm nhỏ", "người rụt rè", "thiết bị điều khiển con trỏ", "rình bắt", "vết bầm"];
-    private static readonly string[] VerbFirst = ["rình bắt", "đi lén lút", "loài gặm nhấm nhỏ", "người rụt rè", "thiết bị điều khiển con trỏ"];
+    // The gloss of a noun with other senses is not labelled: Scandict does not say which part of speech it belongs to.
+    private static readonly ReferenceMeaning[] NounFirst =
+    [
+        new("loài gặm nhấm nhỏ", "Danh từ"), new("người rụt rè", "Danh từ"), new("thiết bị điều khiển con trỏ", "Danh từ"),
+        new("rình bắt", null), new("vết bầm", "Danh từ"), new("đi lén lút", "Động từ"),
+    ];
+    private static readonly ReferenceMeaning[] VerbFirst =
+    [
+        new("rình bắt", "Động từ"), new("đi lén lút", "Động từ"), new("loài gặm nhấm nhỏ", "Danh từ"), new("người rụt rè", "Danh từ"),
+        new("thiết bị điều khiển con trỏ", "Danh từ"), new("vết bầm", "Danh từ"),
+    ];
 
     [Fact]
     public void SensesOfTheMainPartOfSpeechComeFirst()
@@ -57,13 +66,13 @@ public sealed class ScandictProviderTests
     public void DoesNotUseAmericanPronunciationOrUnrelatedTranslations()
     {
         var reference = ScandictProvider.Parse("""
-            <div id="dictionary"><div class="dict-top"><span class="meaning">nước</span>
+            <div id="dictionary"><div class="dict-top"><h1>Water <span>( Noun - Danh từ )</span> <span class="meaning">nước</span></h1>
             <p title="Anh - Mỹ"><span>/US/</span></p></div></div>
             <span class="meaning">unrelated</span>
             """);
         Assert.NotNull(reference);
         Assert.Null(reference.BritishIpa);
-        Assert.Equal("nước", Assert.Single(reference.VietnameseMeanings));
+        Assert.Equal(new ReferenceMeaning("nước", null), Assert.Single(reference.VietnameseMeanings));
         Assert.Empty(reference.Examples);
     }
 

@@ -51,8 +51,8 @@ test("AC-01: the two libraries are separate menu entries, each with its own empt
   expect(vocabularyFields.slice(0, 6)).toEqual([
     "Từ *",
     "Phiên âm",
-    "Nghĩa *",
     "Loại từ",
+    "Nghĩa *",
     "Ví dụ",
     "Ghi chú",
   ]);

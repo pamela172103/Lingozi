@@ -9,5 +9,8 @@ public interface IKnowledgeItems
     Task<UpdateItemResult> UpdateAsync(Guid userId, Guid id, KnowledgeItemInput? input, CancellationToken ct);
     Task<bool> DeleteAsync(Guid userId, Guid id, CancellationToken ct);
     Task<ItemDetail?> GetAsync(Guid userId, Guid id, CancellationToken ct);
-    Task<List<string>> OwnMeaningsAsync(Guid userId, ItemKind kind, string normalized, CancellationToken ct);
+    Task<List<OwnMeaning>> OwnMeaningsAsync(Guid userId, ItemKind kind, string normalized, CancellationToken ct);
 }
+
+/// <summary>A meaning the user saved for the same term, with its "Loại từ" when one was chosen.</summary>
+public sealed record OwnMeaning(string Text, string? PartOfSpeech);

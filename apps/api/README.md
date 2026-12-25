@@ -18,6 +18,7 @@ ASP.NET Core Minimal APIs trên .NET 10 LTS. Backend hỗ trợ MongoDB Atlas qu
 
 - Cấu hình MongoDB gồm `Database__Provider=MongoDb`, `ConnectionStrings__MongoDb` và `Database__MongoName` (mặc định `lingozi`). SQL Server dùng `ConnectionStrings__Lingozi` và `Database__ApplyMigrationsOnStartup` (mặc định `false`, Development là `true`).
 - Đăng nhập cần `Auth__LoginCodeHmacKey` (base64, ≥ 32 byte). Cấu hình gửi mã qua `Email__SmtpHost`, `Email__SmtpPort`, `Email__SmtpUseTls`, `Email__SmtpUsername`, `Email__SmtpPassword` và `Email__FromAddress`. Khi chưa có SMTP, thư chờ trong outbox.
+- **Tạm thời cho demo:** `Auth__AllowAnyCodeForDemo=true` cho phép đăng nhập bằng 6 chữ số bất kỳ ở mọi môi trường, không gửi email. Khi bật, ai cũng vào được tài khoản của bất kỳ email nào. Mặc định tắt; phải tắt và xóa dữ liệu demo, gồm `dataProtectionKeys` để hủy các phiên cũ, trước khi có người dùng thật.
 - Phiên bản gói được quản lý tập trung trong `Directory.Packages.props`, có ghim phụ thuộc gián tiếp để vá lỗ hổng.
 - Lệnh chạy và kiểm tra: xem [hướng dẫn chạy local](../../docs/guides/local-development.md).
 

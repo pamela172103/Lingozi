@@ -64,6 +64,27 @@ public sealed class DevelopmentLoginTests(SqlServerApiFactory factory)
     }
 
     [Fact]
+    public async Task DemoSwitchAcceptsAnySixDigitsInProduction()
+    {
+        using var app = factory.WithWebHostBuilder(builder => builder.UseEnvironment("Production")
+            .UseSetting("Auth:AllowAnyDevelopmentCode", "false").UseSetting("Auth:AllowAnyCodeForDemo", "true"));
+        using var client = new AuthClient(app, https: true);
+        var email = TestExtensions.NewEmail();
+        using var request = await client.RequestCodeAsync(email);
+        Assert.Equal(HttpStatusCode.Accepted, request.StatusCode);
+        Assert.Contains("development-code", await request.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        using var invalid = await client.VerifyCodeAsync(email, "12345");
+        Assert.Equal(HttpStatusCode.Unauthorized, invalid.StatusCode);
+        using var response = await client.VerifyCodeAsync(email, "123456");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        await app.WithDbAsync(async db =>
+        {
+            Assert.False((await db.Users.SingleAsync(u => u.NormalizedEmail == email, TestContext.Current.CancellationToken)).EmailConfirmed);
+            Assert.False(await db.EmailOutbox.AnyAsync(m => m.ToAddress == email, TestContext.Current.CancellationToken));
+        });
+    }
+
+    [Fact]
     public async Task NormalModeStillRequiresActualEmailCode()
     {
         using var client = new AuthClient(factory);

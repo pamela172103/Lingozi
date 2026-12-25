@@ -59,3 +59,4 @@ Thêm liên kết nhật ký mới vào danh sách này sau mỗi phiên.
 - [2026-12-23 · 07 · Backend MongoDB cho Lingozi](2026-12-23-07-mongodb-backend.md).
 - [2026-12-24 · 01 · Đưa bản MongoDB lên main](2026-12-24-01-publish-mongodb-release.md).
 - [2026-12-25 · 01 · Trang chủ dẫn vào thư viện](2026-12-25-01-home-page-redirect.md).
+- [2026-12-25 · 02 · Đăng nhập demo không cần email](2026-12-25-02-demo-sign-in.md).

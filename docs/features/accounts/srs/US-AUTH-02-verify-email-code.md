@@ -304,6 +304,6 @@ Lỗi sai mã:
 
 ![Nhập mã tự do ở Development](../wireframes/W-AUTH-24.svg)
 
-Với `Auth:AllowAnyDevelopmentCode=true` và host `Development`, mọi chuỗi đúng 6 chữ số ASCII đều được chấp nhận. Không tạo code hoặc email outbox; worker SMTP không chạy, không cần Mailpit. Vẫn kiểm tra email hợp lệ, antiforgery, rate limit theo IP, khóa theo email và tạo/lưu user/cookie phiên thật. Không coi email là đã xác minh từ mã development. UI ghi rõ không gửi email, không hiển thị đồng hồ hết hạn. Query `mode=development` chỉ điều khiển mô tả UI; quyền xác thực do backend quyết định.
+Với `Auth:AllowAnyDevelopmentCode=true` và host `Development`, mọi chuỗi đúng 6 chữ số ASCII đều được chấp nhận. Không tạo code hoặc email outbox; worker SMTP không chạy, không cần Mailpit. Vẫn kiểm tra email hợp lệ, antiforgery, rate limit theo IP, khóa theo email và tạo/lưu user/cookie phiên thật. Không coi email là đã xác minh từ mã development. UI ghi rõ không gửi email, không hiển thị đồng hồ hết hạn. Công tắc demo `Auth:AllowAnyCodeForDemo=true` (mặc định `false`, chủ dự án yêu cầu 2026-12-25) áp dụng đúng hành vi này ở mọi môi trường và phải tắt trước khi có người dùng thật. Query `mode=development` chỉ điều khiển mô tả UI; quyền xác thực do backend quyết định.
 
 Ngoài Development, bật flag này làm startup thất bại. Khi flag tắt, luồng mã thật và test hiện có vẫn áp dụng; tích hợp email để phase sau. Đây là ngoại lệ phát triển được chủ dự án yêu cầu, không đổi xác thực production.

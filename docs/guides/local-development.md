@@ -181,6 +181,6 @@ Giới hạn lịch sử: database hiện chỉ lưu nhãn IPA `dictionary/user`
 
 Development mặc định bật `Auth:AllowAnyDevelopmentCode=true`. Nhập email, bấm **Tiếp tục**, rồi nhập bất kỳ 6 chữ số (ví dụ `999999`) để vào thư viện. Không gửi mail, không cần mở Mailpit. API vẫn lưu user và phiên thật trong SQL Server; email không được đánh dấu đã xác minh chỉ bởi mã này. `scripts/dev.ps1` không khởi động Mailpit mặc định.
 
-Cần SQL Server và `Auth__LoginCodeHmacKey` như cấu hình sẵn. Để thử lại gửi email thật: đặt `Auth__AllowAnyDevelopmentCode=false` rồi cấu hình SMTP/khởi động Mailpit. CI E2E dùng flag false để kiểm tra luồng email hiện có. Không bật flag này ở production/staging: API sẽ từ chối khởi động.
+Cần SQL Server và `Auth__LoginCodeHmacKey` như cấu hình sẵn. Để thử lại gửi email thật: đặt `Auth__AllowAnyDevelopmentCode=false` rồi cấu hình SMTP/khởi động Mailpit. CI E2E dùng flag false để kiểm tra luồng email hiện có. Không bật flag này ở production/staging: API sẽ từ chối khởi động. Bản demo đã deploy mà chưa có SMTP dùng công tắc riêng `Auth__AllowAnyCodeForDemo` (xem [README của API](../../apps/api/README.md)).
 
 Test development: `DEVELOPMENT_LOGIN_E2E=1 pnpm --filter @lingozi/e2e exec playwright test specs/auth-development.spec.ts --workers=1` với API Development và web đang chạy; không cần Mailpit. Không dùng tài khoản/dữ liệu thật ở môi trường cho nhập mã bất kỳ.

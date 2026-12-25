@@ -34,9 +34,13 @@ internal sealed class AuthClient : IDisposable
     private readonly HttpClient _client;
     private string? _token;
 
-    public AuthClient(WebApplicationFactory<Program> factory)
+    public AuthClient(WebApplicationFactory<Program> factory, bool https = false)
     {
-        _client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+        _client = factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            HandleCookies = true,
+            BaseAddress = new Uri(https ? "https://localhost" : "http://localhost"),
+        });
     }
 
     public async Task<string> GetTokenAsync()

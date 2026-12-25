@@ -104,6 +104,11 @@ else if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
     await scope.ServiceProvider.GetRequiredService<PracticeDbContext>().Database.MigrateAsync();
 }
 
+if (app.Configuration.GetValue<bool>("Auth:AllowAnyCodeForDemo"))
+{
+    StartupLog.DemoSignInEnabled(app.Logger);
+}
+
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -132,3 +137,10 @@ await app.RunAsync();
 
 /// <summary>Entry point marker for WebApplicationFactory in integration tests.</summary>
 public partial class Program;
+
+internal static partial class StartupLog
+{
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Auth:AllowAnyCodeForDemo is on: any 6 digits sign in as any email. Turn it off before real use.")]
+    public static partial void DemoSignInEnabled(ILogger logger);
+}

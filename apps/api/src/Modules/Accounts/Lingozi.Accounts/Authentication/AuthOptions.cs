@@ -10,6 +10,12 @@ public sealed class AuthOptions
 
     public bool AllowAnyDevelopmentCode { get; set; }
 
+    /// <summary>
+    /// Temporary demo switch that works in every environment: any 6 digits sign in as any email, so accounts are unprotected.
+    /// Off by default. Turn it off before real people use the site.
+    /// </summary>
+    public bool AllowAnyCodeForDemo { get; set; }
+
     /// <summary>Base64 key (at least 32 bytes) for the HMAC-SHA256 of login codes (BR-AUTH-001).</summary>
     [Required]
     public string LoginCodeHmacKey { get; set; } = string.Empty;

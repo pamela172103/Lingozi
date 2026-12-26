@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 
+import { pageAfterSignIn } from "@/lib/auth/next-page";
 import { isValidEmail, normalizeEmail } from "@/lib/auth/email";
 
 import { Field, FormMessage, outlineButton, SubmitButton, textLink } from "./fields";
@@ -34,7 +35,7 @@ export function LoginForm() {
       (wrong === "email" ? emailRef : passwordRef).current?.focus();
       return;
     }
-    if (await form.send("login", { email: normalizeEmail(email), password })) router.replace("/");
+    if (await form.send("login", { email: normalizeEmail(email), password })) router.replace(pageAfterSignIn());
   }
 
   return (

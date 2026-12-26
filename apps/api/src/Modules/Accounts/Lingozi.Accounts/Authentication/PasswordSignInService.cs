@@ -50,7 +50,7 @@ public static class PasswordRules
 }
 
 /// <summary>Registration, sign-in and password change with email and password (ADR 0004, amended 2026-12-26).</summary>
-public sealed class PasswordSignInService(IAccountStore store, TimeProvider clock, DevelopmentLoginMode development)
+public sealed class PasswordSignInService(IAccountStore store, TimeProvider clock, DevelopmentLoginMode development, AdminAccess admins)
 {
     public const int MaxFailures = 5;
     public static readonly TimeSpan LockTime = TimeSpan.FromMinutes(15);
@@ -70,6 +70,9 @@ public sealed class PasswordSignInService(IAccountStore store, TimeProvider cloc
         {
             var user = await store.FindUserAsync(normalized, ct);
             if (user?.PasswordHash is not null) return new PasswordResult(PasswordOutcome.EmailTaken);
+
+            // An admin email is never handed to whoever registers it first.
+            if (admins.IsListed(normalized)) return new PasswordResult(PasswordOutcome.NeedsEmailCode);
 
             // Demo mode already lets anyone into an account without a password, so setting one here gives nothing extra away
             // and keeps the data saved so far. Outside demo mode the owner has to prove the mailbox (ResetPassword).
@@ -116,6 +119,10 @@ public sealed class PasswordSignInService(IAccountStore store, TimeProvider cloc
             {
                 var check = await CheckAsync(user, current ?? string.Empty, ct);
                 if (check.Outcome != PasswordOutcome.Succeeded) return check;
+            }
+            else if (admins.IsListed(user.NormalizedEmail))
+            {
+                return new PasswordResult(PasswordOutcome.NeedsEmailCode);
             }
 
             SetPassword(user, hash);

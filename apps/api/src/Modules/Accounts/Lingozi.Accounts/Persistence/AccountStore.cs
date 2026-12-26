@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lingozi.Accounts.Persistence;
 
+public sealed record AccountSummary(Guid Id, string Email, DateTime CreatedAt);
+
 public interface IAccountStore
 {
     Task<T> WriteAsync<T>(string email, Func<CancellationToken, Task<T>> write, CancellationToken ct);
@@ -14,6 +16,8 @@ public interface IAccountStore
     /// <summary>Reads an account without the write lock.</summary>
     Task<User?> ReadUserAsync(string email, CancellationToken ct);
     Task<User?> ReadUserAsync(Guid id, CancellationToken ct);
+    /// <summary>Every account, for the admin statistics.</summary>
+    Task<List<AccountSummary>> ListUsersAsync(CancellationToken ct);
     Task SaveUserAsync(User user, CancellationToken ct);
     Task SaveCodeAsync(EmailLoginCode code, CancellationToken ct);
     Task<List<EmailOutboxMessage>> GetDueAsync(DateTime now, int count, CancellationToken ct);
@@ -59,6 +63,9 @@ internal sealed class SqlAccountStore(AccountsDbContext db) : IAccountStore
 
     public Task<User?> ReadUserAsync(Guid id, CancellationToken ct) =>
         db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
+
+    public Task<List<AccountSummary>> ListUsersAsync(CancellationToken ct) =>
+        db.Users.AsNoTracking().Select(u => new AccountSummary(u.Id, u.Email, u.CreatedAt)).ToListAsync(ct);
 
     public Task SaveUserAsync(User user, CancellationToken ct)
     {

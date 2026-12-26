@@ -2,7 +2,7 @@
 
 - Mục tiêu: chủ dự án yêu cầu làm đăng ký, đăng nhập bình thường, lưu dữ liệu học theo tài khoản; đăng nhập bằng Gmail làm sau.
 - Nhánh và commit nền: `claude/peaceful-dirac-35fhcz`, từ `aa6ceb4`.
-- Status: PARTIAL. Chức năng đã chạy trên máy thử; quên mật khẩu trên Render chờ SMTP; chưa gộp vào `main`.
+- Status: PARTIAL. Chức năng đã chạy trên máy thử; quên mật khẩu trên Render chờ SMTP; đã gộp vào `main` (`50be3f8`).
 
 ## Kết quả
 

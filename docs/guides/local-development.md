@@ -171,3 +171,5 @@ Bấm **Đăng ký**, nhập email và mật khẩu từ 8 ký tự là vào đ�
 Development mặc định bật `Auth:AllowAnyDevelopmentCode=true`: tài khoản cũ chưa có mật khẩu có thể đặt mật khẩu bằng cách đăng ký lại đúng email đó, dữ liệu được giữ. Cờ này không ảnh hưởng tài khoản đã có mật khẩu, và API từ chối khởi động nếu bật ở production. Bản demo dùng công tắc riêng `Auth__AllowAnyCodeForDemo` (xem [README của API](../../apps/api/README.md)).
 
 Để thử **Quên mật khẩu**: đặt `Auth__AllowAnyDevelopmentCode=false`, khởi động Mailpit và cấu hình SMTP như `.env.example`, rồi xem mã ở `http://localhost:8025`. CI E2E chạy theo cách này.
+
+Để mở trang quản trị `/admin`: đăng ký tài khoản, đặt `$env:Auth__AdminEmails = "email-cua-ban"` rồi khởi động lại API. E2E `admin.spec.ts` cần `Auth__AdminEmails=admin-desktop-chromium@example.com,admin-mobile-chromium@example.com`.

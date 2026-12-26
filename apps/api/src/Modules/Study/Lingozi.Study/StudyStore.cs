@@ -47,6 +47,20 @@ public sealed class StudyStore(MongoStorage storage, IWordExport library, TimePr
         }
     }
 
+    /// <summary>Counts for the admin statistics. No word, meaning or note leaves this method.</summary>
+    public async Task<IReadOnlyDictionary<Guid, StudySummary>> SummariesAsync(CancellationToken ct)
+    {
+        var profiles = await Profiles.Find(Builders<ProfileDocument>.Filter.Empty)
+            .Project<ProfileDocument>(Builders<ProfileDocument>.Projection.Include("Data.days").Include("Data.name")).ToListAsync(ct);
+        var sets = (await Sets.Aggregate().Group(s => s.UserId, g => new { User = g.Key, Count = g.Count() }).ToListAsync(ct)).ToDictionary(g => g.User, g => g.Count);
+        var words = (await Words.Aggregate()
+            .Group(w => w.UserId, g => new { User = g.Key, Count = g.Count(), Learned = g.Sum(w => w.Data.Lv >= StudyRules.LearnedLevel ? 1 : 0) })
+            .ToListAsync(ct)).ToDictionary(g => g.User);
+        return profiles.ToDictionary(p => p.Id, p => new StudySummary(
+            StudyDays.Name(p.Data), StudyDays.Read(p.Data), sets.GetValueOrDefault(p.Id),
+            words.GetValueOrDefault(p.Id)?.Count ?? 0, words.GetValueOrDefault(p.Id)?.Learned ?? 0));
+    }
+
     public Task<StudyWrite> SaveAsync(Guid userId, StudyChanges changes, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(changes);

@@ -1,18 +1,13 @@
 import type { Viewport } from "next";
-import { Baloo_2 } from "next/font/google";
 import type { ReactNode } from "react";
 
-import "./auth.css";
+import { studyFont } from "@/lib/study-font";
 
-const baloo = Baloo_2({
-  subsets: ["latin", "vietnamese"],
-  weight: ["500", "600", "700", "800"],
-  variable: "--auth-font",
-  display: "swap",
-});
+import "@/styles/study-look.css";
+import "./auth.css";
 
 export const viewport: Viewport = { themeColor: "#f6b52e" };
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
-  return <div className={`auth-page ${baloo.variable}`}>{children}</div>;
+  return <div className={`study-look auth-page ${studyFont.variable}`}>{children}</div>;
 }

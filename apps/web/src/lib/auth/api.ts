@@ -65,7 +65,7 @@ async function failureOf(response: Response): Promise<AuthFailure | "starting"> 
  * trying while the API is still starting: until it answers, it has not handled the request.
  */
 export async function authRequest(
-  path: "register" | "login" | "password/forgot" | "password/reset",
+  path: "register" | "login" | "logout" | "password/forgot" | "password/reset",
   body: Record<string, string>,
   onStarting: () => void = () => undefined,
 ): Promise<AuthResult> {

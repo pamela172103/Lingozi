@@ -67,3 +67,4 @@ Thêm liên kết nhật ký mới vào danh sách này sau mỗi phiên.
 - [2026-12-25 · 07 · Trang thư viện chờ API khởi động](2026-12-25-07-api-starting-retry.md).
 - [2026-12-26 · 01 · Giao diện học mới trên MongoDB](2026-12-26-01-study-app.md).
 - [2026-12-26 · 02 · Đăng ký, đăng nhập bằng mật khẩu](2026-12-26-02-password-sign-in.md).
+- [2026-12-26 · 03 · Trang quản trị](2026-12-26-03-admin-page.md).

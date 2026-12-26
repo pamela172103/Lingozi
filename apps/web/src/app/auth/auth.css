@@ -1,54 +1,9 @@
-/* The look of the study app on the sign-in pages: its palette (public/app/css/web.css, lines 2 to 4) as design tokens. */
 .auth-page {
-  --auth-brand: #f6b52e;
-  --auth-on-brand: #2d1b3d;
-  --lz-color-bg-surface: #fff;
-  --lz-color-bg-subtle: #e8e0ef;
-  --lz-color-text-primary: #2d1b3d;
-  --lz-color-text-secondary: #655673;
-  --lz-color-text-muted: #655673;
-  --lz-color-border-default: #e4dcec;
-  --lz-color-border-strong: #e4dcec;
-  --lz-color-accent-default: #2d1b3d;
-  --lz-color-accent-on: #fff;
-  --lz-color-accent-text: #5a36a0;
-  --lz-color-status-danger: #c41f43;
-  --lz-color-focus-ring: #5a36a0;
-  --lz-radius-control: 14px;
-  --lz-radius-card: 22px;
-  background: var(--auth-brand);
-  color: var(--lz-color-text-primary);
-  font-family: var(--auth-font), "Segoe UI", system-ui, sans-serif;
-  font-weight: 500;
-  color-scheme: light;
-}
-
-/* Signed out, the app's own light or dark setting is unknown, so the device decides, as in the app by default. */
-@media (prefers-color-scheme: dark) {
-  .auth-page {
-    --lz-color-bg-surface: #1b1226;
-    --lz-color-bg-subtle: #3a2a4b;
-    --lz-color-text-primary: #f6f0fb;
-    --lz-color-text-secondary: #b9a9c8;
-    --lz-color-text-muted: #b9a9c8;
-    --lz-color-border-default: #3a2a4b;
-    --lz-color-border-strong: #3a2a4b;
-    --lz-color-accent-default: #f6b52e;
-    --lz-color-accent-on: #2d1b3d;
-    --lz-color-accent-text: #cbb2ff;
-    --lz-color-status-danger: #ff8fa5;
-    --lz-color-focus-ring: #cbb2ff;
-    color-scheme: dark;
-  }
+  background: var(--look-brand);
 }
 
 html:has(.auth-page) {
   background: #f6b52e;
-}
-
-/* A focused field changes its border, as in the app. */
-.auth-page input:focus-visible {
-  outline: 0;
 }
 
 /* The word cards of the app's home page. */

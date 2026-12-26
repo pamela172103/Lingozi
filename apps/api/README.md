@@ -21,12 +21,14 @@ ASP.NET Core Minimal APIs trên .NET 10 LTS. Backend hỗ trợ MongoDB Atlas qu
 | `GET /api/auth/me` | Email đang đăng nhập và tài khoản đã có mật khẩu chưa |
 | `POST /api/auth/email-code/request`, `/verify` | Đăng nhập bằng mã 6 số; web không còn dùng |
 | `POST /api/auth/logout` | Đăng xuất (US-AUTH-08) |
+| `GET /api/admin/overview`, `/learners` | Thống kê người học; chỉ email trong `Auth__AdminEmails` ([ADR 0010](../../docs/decisions/0010-admin-page.md)) |
 | `GET /api/study?since=` | Toàn bộ dữ liệu học của tài khoản; 204 nếu chưa có gì mới |
 | `POST /api/study/changes` | Lưu phần thay đổi; 409 nếu máy khác đã lưu trước |
 
 - Cấu hình MongoDB gồm `Database__Provider=MongoDb`, `ConnectionStrings__MongoDb` và `Database__MongoName` (mặc định `lingozi`). SQL Server dùng `ConnectionStrings__Lingozi` và `Database__ApplyMigrationsOnStartup` (mặc định `false`, Development là `true`).
 - Đăng nhập cần `Auth__LoginCodeHmacKey` (base64, ≥ 32 byte). Cấu hình gửi mã qua `Email__SmtpHost`, `Email__SmtpPort`, `Email__SmtpUseTls`, `Email__SmtpUsername`, `Email__SmtpPassword` và `Email__FromAddress`. Khi chưa có SMTP, thư chờ trong outbox.
 - **Tạm thời cho demo:** `Auth__AllowAnyCodeForDemo=true` cho phép vào tài khoản **chưa có mật khẩu** bằng 6 chữ số bất kỳ ở mọi môi trường. Khi bật, đăng ký bằng email của tài khoản đó sẽ đặt mật khẩu và giữ dữ liệu; quên mật khẩu không dùng được. Mặc định tắt; phải tắt và xóa dữ liệu demo, gồm `dataProtectionKeys` để hủy các phiên cũ, trước khi có người dùng thật.
+- `Auth__AdminEmails`: email được mở `/admin`, cách nhau bằng dấu phẩy. Đăng ký tài khoản trước rồi mới thêm biến này.
 - Phiên bản gói được quản lý tập trung trong `Directory.Packages.props`, có ghim phụ thuộc gián tiếp để vá lỗ hổng.
 - Lệnh chạy và kiểm tra: xem [hướng dẫn chạy local](../../docs/guides/local-development.md).
 

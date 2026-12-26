@@ -87,5 +87,65 @@
       "session": "Phiên làm việc không hợp lệ. Vui lòng tải lại trang.",
       "network": "Mất kết nối. Vui lòng thử lại."
     }
+  },
+  "Admin": {
+    "title": "Quản trị",
+    "metaTitle": "Quản trị · Lingozi",
+    "openApp": "Vào web học",
+    "signOut": "Đăng xuất",
+    "heading": "Tài khoản người học",
+    "intro": "Trang này chỉ hiện số lượng, không hiện nội dung từ hay ghi chú của người học. Ngày tính theo giờ Việt Nam.",
+    "loading": "Đang tải số liệu…",
+    "starting": "Máy chủ đang khởi động, có thể mất khoảng một phút…",
+    "error": "Chưa tải được số liệu.",
+    "retry": "Thử lại",
+    "forbiddenTitle": "Bạn không có quyền xem trang này",
+    "forbidden": "Trang quản trị chỉ dành cho tài khoản được chủ web cấp quyền.",
+    "tile": {
+      "total": "Tổng tài khoản",
+      "totalNote": "{count, number} tài khoản mới trong 30 ngày",
+      "new7": "Mới trong 7 ngày",
+      "activeToday": "Học hôm nay",
+      "active7": "Học trong 7 ngày",
+      "active30": "Học trong 30 ngày",
+      "neverStudied": "Chưa học lần nào"
+    },
+    "chart": {
+      "active": "Người học mỗi ngày",
+      "activeNote": "Số tài khoản có luyện tập hoặc thêm từ, 30 ngày gần đây",
+      "new": "Đăng ký mới mỗi ngày",
+      "newNote": "Số tài khoản được tạo, 30 ngày gần đây",
+      "summary": "{title}: cao nhất {max, number} trong một ngày, hôm nay {today, number}.",
+      "people": "{count, number} người",
+      "accounts": "{count, number} tài khoản",
+      "table": "Xem số liệu dạng bảng",
+      "date": "Ngày"
+    },
+    "list": {
+      "title": "Danh sách tài khoản",
+      "search": "Tìm theo email hoặc tên",
+      "sort": "Sắp xếp",
+      "sortLast": "Học gần nhất",
+      "sortCreated": "Mới đăng ký",
+      "sortWords": "Nhiều từ nhất",
+      "sortAnswers": "Trả lời nhiều nhất",
+      "sortEmail": "Email A–Z",
+      "count": "{count, number} tài khoản",
+      "none": "Không có tài khoản nào khớp.",
+      "email": "Tài khoản",
+      "admin": "Quản trị",
+      "created": "Đăng ký",
+      "last": "Học gần nhất",
+      "never": "Chưa học",
+      "days": "Số ngày học (30 ngày)",
+      "words": "Số từ",
+      "learned": "Đã thuộc",
+      "sets": "Bộ từ",
+      "answers": "Câu trả lời",
+      "accuracy": "Tỉ lệ đúng",
+      "previous": "Trang trước",
+      "next": "Trang sau",
+      "page": "Trang {page, number}/{pages, number}"
+    }
   }
 }

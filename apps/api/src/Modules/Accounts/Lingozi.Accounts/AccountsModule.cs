@@ -44,6 +44,7 @@ public static class AccountsModule
         services.AddOptions<EmailOptions>().Bind(configuration.GetSection(EmailOptions.SectionName)).ValidateDataAnnotations().ValidateOnStart();
 
         services.AddSingleton<DevelopmentLoginMode>();
+        services.AddSingleton<AdminAccess>();
         services.AddSingleton<LoginCodeHasher>();
         services.AddSingleton<EmailOutboxPayload>();
         services.AddScoped<LoginCodeRequestService>();

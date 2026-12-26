@@ -32,6 +32,9 @@ public sealed class AuthOptions
     [Range(1, 100_000)]
     public int PasswordPerIpPer10Minutes { get; set; } = 100;
 
+    /// <summary>Emails that may open the admin page, separated by commas. Empty means nobody (see <see cref="AdminAccess"/>).</summary>
+    public string? AdminEmails { get; set; }
+
     internal byte[] GetKeyBytes()
     {
         try

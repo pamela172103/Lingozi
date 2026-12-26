@@ -9,6 +9,8 @@ public static partial class StudyRules
     public const int MaxWords = 10_000;
     public const int MaxSets = 500;
     public const int MaxWordsPerRequest = 1_000;
+    /// <summary>From this level on, the web app calls a word learned (<c>W.learned</c> in store.js).</summary>
+    public const int LearnedLevel = 3;
     public const int TermMax = 80;
     public const int TextMax = 400;
     public const int NameMax = 100;

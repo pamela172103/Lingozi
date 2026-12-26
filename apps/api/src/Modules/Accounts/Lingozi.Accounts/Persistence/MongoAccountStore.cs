@@ -56,6 +56,9 @@ internal sealed class MongoAccountStore(MongoStorage storage) : IAccountStore
     public Task<User?> ReadUserAsync(Guid id, CancellationToken ct) =>
         Users.Find(u => u.Id == id).FirstOrDefaultAsync(ct)!;
 
+    public Task<List<AccountSummary>> ListUsersAsync(CancellationToken ct) =>
+        Users.Find(Builders<User>.Filter.Empty).Project(u => new AccountSummary(u.Id, u.Email, u.CreatedAt)).ToListAsync(ct);
+
     public async Task SaveUserAsync(User user, CancellationToken ct)
     {
         if (user.Id == Guid.Empty)

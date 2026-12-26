@@ -140,7 +140,11 @@ app.MapPasswordEndpoints();
 app.MapLibraryEndpoints();
 app.MapCollectionEndpoints();
 app.MapPracticeEndpoints();
-if (useMongo) app.MapStudyEndpoints();
+if (useMongo)
+{
+    app.MapStudyEndpoints();
+    app.MapAdminEndpoints();
+}
 
 await app.RunAsync();
 

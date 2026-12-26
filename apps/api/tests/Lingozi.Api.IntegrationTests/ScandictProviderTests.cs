@@ -26,6 +26,7 @@ public sealed class ScandictProviderTests
         var reference = ScandictProvider.Parse(Page);
         Assert.NotNull(reference);
         Assert.Equal("/əˈbændən/", reference.BritishIpa);
+        Assert.Equal("/əˈbændən US/", reference.AmericanIpa);
         Assert.Equal(Definitions, reference.VietnameseMeanings.Select(m => m.Text));
         Assert.Equal(2, reference.Examples.Count);
         Assert.Equal(new ReferenceExample("We abandoned the old car", "Chúng tôi bỏ lại chiếc xe cũ"), reference.Examples[0]);
@@ -63,7 +64,7 @@ public sealed class ScandictProviderTests
     }
 
     [Fact]
-    public void DoesNotUseAmericanPronunciationOrUnrelatedTranslations()
+    public void DoesNotPassAmericanPronunciationOffAsBritishOrUseUnrelatedTranslations()
     {
         var reference = ScandictProvider.Parse("""
             <div id="dictionary"><div class="dict-top"><h1>Water <span>( Noun - Danh từ )</span> <span class="meaning">nước</span></h1>

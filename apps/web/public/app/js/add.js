@@ -31,6 +31,7 @@
   function one(box, q) {
     const F = [['vi', 'Nghĩa tiếng Việt', 'bắt buộc'], ['ipa', 'Phiên âm', ''], ['ex', 'Câu ví dụ', ''], ['exVi', 'Dịch câu ví dụ', ''], ['note', 'Ghi chú', ''], ['pic', 'Hình (emoji)', '']];
     W.put(box, H`<form id="one" class="oneform"><div class="bigin"><label for="in-en">Từ hoặc cụm từ tiếng Anh</label><div class="inrow"><input id="in-en" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Ví dụ: borrow">${W.sayBtn('', 'hide')}</div><div id="sug" role="listbox" hidden></div><p id="look" role="status"></p></div>
+      <div class="srow accent"><span>Giọng đọc, phiên âm</span>${W.accentRow()}</div>
       <div class="grid2">${F.map(([k, l, h]) => H`<label class="fld" for="in-${k}"><span>${l}${h ? H` <em>${h}</em>` : ''}</span><input id="in-${k}" autocomplete="off" maxlength="400">${k === 'vi' ? H`<div class="alts" id="alts"></div>` : ''}</label>`)}
       <label class="fld" for="in-pos"><span>Loại từ</span><select id="in-pos"><option value="">Chưa chọn</option>${Object.entries(W.POS_VI).map(([k, v]) => H`<option value="${k}">${v}</option>`)}</select></label></div>
       <div class="btns"><button class="btn main" type="submit">Lưu, nhập từ tiếp</button><button class="btn" type="button" id="again">Tự điền lại</button></div></form><p class="hint">Nghĩa ngắn từ <a href="https://www.npmjs.com/package/@langle/en-vi" rel="noreferrer" target="_blank">Langle</a> (Wiktionary và nghĩa do AI viết), giấy phép <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noreferrer" target="_blank">CC BY-SA 4.0</a>. Các nguồn khác: Scandict, dictionaryapi.dev, MyMemory.</p><div id="recent"></div>`);
@@ -49,6 +50,7 @@
       alts(r.alts);
       look.className = twin || r.fail ? 'warn' : 'good';
       look.textContent = twin ? `Bộ này đã có “${twin.en}: ${twin.vi}”. Hãy nhập từ khác hoặc chọn bộ khác.` : r.fail === 'off' ? 'Đang tắt tra mạng hoặc mất mạng, bạn tự gõ nghĩa nhé.' : r.fail === 'none' ? 'Không tìm thấy từ này. Kiểm tra chính tả hoặc tự gõ nghĩa.' : r.fail ? 'Chưa tra được đủ, bạn điền phần còn thiếu nhé.' : r.from !== 'local' ? 'Đã điền từ từ điển mạng. Xem lại nghĩa trước khi lưu, máy dịch có thể sai.' : 'Đã điền sẵn từ kho của web.';
+      if (r.other) look.textContent += ` Chưa có phiên âm ${W.S.cfg.accent === 'en-GB' ? 'Anh Anh' : 'Anh Mỹ'} cho từ này, đang dùng bản khác.`;
       if (other) look.textContent += ` Từ này cũng có trong bộ “${W.set(other.set).name}”.`;
     };
     const closeSug = () => { sug.hidden = true; hot = -1; };
@@ -58,8 +60,10 @@
       if (!v.trim()) { filled = ''; turn++; clearAuto(); look.textContent = ''; look.className = ''; say.classList.add('hide'); return; } timer = setTimeout(fill, 800);
     };
     sug.onpointerdown = e => { const b = e.target.closest('[data-w]'); if (b) { e.preventDefault(); en.value = b.dataset.w; closeSug(); fill(); } };
-    en.onblur = () => { closeSug(); fill(); };
+    // Đợi cú bấm xong mới đóng gợi ý: đóng ngay thì các nút bên dưới nhảy lên và cú bấm trượt ra ngoài.
+    en.onblur = () => setTimeout(() => { if (!box.isConnected || document.activeElement === en) return; closeSug(); fill(); }, 200);
     en.onkeydown = e => { const l = [...sug.children]; if (sug.hidden || !l.length) return; if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hot = (hot + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length; l.forEach((b, i) => b.classList.toggle('hot', i === hot)); } else if (e.key === 'Enter' && hot >= 0) { e.preventDefault(); en.value = l[hot].dataset.w; closeSug(); fill(); } else if (e.key === 'Escape') closeSug(); };
+    W.bindPick(box, (_, v) => { W.setAccent(v, en.value.trim()); if (en.value.trim()) fill(true); });
     $q(box, '#again').onclick = () => { mine.clear(); filled = ''; fill(true); };
     $q(box, '#one').onsubmit = async e => {
       e.preventDefault(); closeSug(); if (!en.value.trim()) return en.focus();

@@ -5,6 +5,9 @@ namespace Lingozi.Library.Suggestions;
 /// <param name="VietnameseMeanings">Vietnamese meanings from the configured source, at most five for each part of speech, best first.</param>
 public sealed record WordReference(string? BritishIpa, IReadOnlyList<ReferenceMeaning> VietnameseMeanings)
 {
+    /// <summary>Pronunciation explicitly marked as American by the configured source, or null.</summary>
+    public string? AmericanIpa { get; init; }
+
     public IReadOnlyList<ReferenceExample> Examples { get; init; } = [];
 }
 

@@ -38,10 +38,22 @@
   });
 
   // ---------- Đọc từ ----------
+  // Giọng đã chọn trước, rồi giọng còn lại trong hai giọng Anh Mỹ và Anh Anh, cuối cùng mới tới giọng tiếng Anh khác
+  W.voice = vs => {
+    const a = W.S.cfg.accent, of = l => { const m = vs.filter(x => x.lang.replace('_', '-') === l); return m.find(x => /natural|google|premium/i.test(x.name)) || m[0]; };
+    return of(a) || of(a === 'en-GB' ? 'en-US' : 'en-GB') || vs.find(x => x.lang.startsWith('en')) || null;
+  };
   W.speak = (text, slow) => {
     if (!window.speechSynthesis || !text) return false;
-    const vs = speechSynthesis.getVoices(), a = W.S.cfg.accent, v = vs.find(x => x.lang.replace('_', '-') === a && /natural|google|premium/i.test(x.name)) || vs.find(x => x.lang.replace('_', '-') === a) || vs.find(x => x.lang.startsWith('en'));
-    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = a; u.rate = W.S.cfg.rate * (slow ? 0.65 : 1); if (v) u.voice = v; speechSynthesis.speak(u); return true;
+    const vs = speechSynthesis.getVoices(), a = W.S.cfg.accent, v = W.voice(vs);
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = v ? v.lang : a; u.rate = W.S.cfg.rate * (slow ? 0.65 : 1); if (v) u.voice = v; speechSynthesis.speak(u); return true;
+  };
+  // Một cài đặt cho cả giọng đọc và phiên âm tự điền
+  W.accentRow = () => W.pickRow('accent', [['en-US', 'Anh Mỹ'], ['en-GB', 'Anh Anh']], W.S.cfg.accent);
+  W.setAccent = (a, sample) => {
+    W.S.cfg.accent = a; W.save(); const vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    if (vs.length && !vs.some(v => v.lang.replace('_', '-') === a)) W.note(`Máy này không có giọng ${a === 'en-GB' ? 'Anh Anh' : 'Anh Mỹ'}, sẽ đọc bằng giọng tiếng Anh khác.`);
+    W.speak(sample || 'Nice to meet you');
   };
   W.hasVoice = () => !!window.speechSynthesis && speechSynthesis.getVoices().some(v => v.lang.startsWith('en'));
   W.sayBtn = (t, c = '') => H`<button class="icb say ${c}" data-say="${t}" aria-label="Nghe ${t}">${ic('say')}</button>`;

@@ -95,3 +95,7 @@ Chủ dự án chọn dữ liệu `@langle/en-vi` cho nghĩa ngắn; Scandict v�
 | Azure Translator Dictionary Lookup | Chưa thử; cần tài khoản và khóa; phiên bản API 2026-06-06 đã bỏ chức năng này |
 
 **Giấy phép:** CC BY-SA 4.0, bắt buộc ghi nguồn (form có dòng ghi nguồn và liên kết giấy phép). Phạm vi share-alike đối với nghĩa người dùng lưu lại **chưa được pháp lý xem xét**; cần làm trước khi mở cho người dùng thật. Khoảng 53% số mục trong hai file từ thường có nghĩa do AI viết (14–16% trong 3.000 từ thông dụng nhất); chất lượng mới được xem ngẫu nhiên 30 từ.
+
+## Bổ sung 2026-12-26 — ưu tiên phiên âm theo giọng người học chọn
+
+Theo yêu cầu chủ dự án, người học chọn Anh Anh hoặc Anh Mỹ cho cả giọng đọc và phiên âm; chỉ dùng bản còn lại khi thiếu bản đã chọn, và form báo rõ điều đó. API trả `ipa` (Anh Anh khi nguồn có) cùng `americanIpa`; web chọn theo cài đặt. Hiện chỉ provider `scandict` cung cấp `americanIpa`. Trạng thái của ADR và mặc định `none` không đổi.

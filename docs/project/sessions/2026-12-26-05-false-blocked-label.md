@@ -2,7 +2,7 @@
 
 - Mục tiêu: chủ dự án báo mọi tài khoản ở `/admin` hiện "Đã khóa" nhưng vẫn đăng nhập và dùng web được.
 - Nhánh và commit nền: `claude/peaceful-dirac-35fhcz`, từ `9030d33` (phiên 04, đã gộp vào `main` theo yêu cầu).
-- Status: đã sửa trên nhánh, chưa gộp vào `main`.
+- Status: đã gộp vào `main` theo yêu cầu (`4547eb5`).
 
 ## Nguyên nhân
 
@@ -19,7 +19,7 @@ Tài khoản tạo trước phiên 04 không có trường `BlockedAt`. Danh sá
 
 ## Việc còn lại và vướng mắc
 
-- Gộp vào `main` khi chủ dự án đồng ý, rồi xem lại danh sách trên web thật.
+- Chủ dự án xem lại danh sách trên web thật.
 
 ## Bàn giao
 

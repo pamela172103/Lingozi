@@ -17,13 +17,10 @@ const pickWords = (cat, n) => CATS[cat].words
 let voice = null; // chọn lại mỗi lần vì người dùng đổi được giọng
 function speak(text) {
   if (!save.sound || !window.speechSynthesis) return;
-  {
-    const vs = speechSynthesis.getVoices();
-    voice = vs.find(v => v.lang.replace('_', '-') === W.S.cfg.accent) || vs.find(v => v.lang.startsWith('en')) || null;
-  }
+  voice = W.voice(speechSynthesis.getVoices());
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = W.S.cfg.accent; u.rate = W.S.cfg.rate;
+  u.lang = voice ? voice.lang : W.S.cfg.accent; u.rate = W.S.cfg.rate;
   if (voice) u.voice = voice;
   speechSynthesis.speak(u);
 }

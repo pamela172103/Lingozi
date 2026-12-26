@@ -52,6 +52,12 @@ public sealed partial class ScandictProvider(HttpClient client) : IWordReference
         throw new HttpRequestException("Too many lookup redirects.");
     }
 
+    private static string? Ipa(IElement dictionary, string accent) =>
+        dictionary.QuerySelectorAll($".dict-top p[title='{accent}'] span")
+            .Select(element => Clean(element.TextContent))
+            .FirstOrDefault(text => text.StartsWith('/') && text.EndsWith('/')
+                && text.Length <= Items.ItemRules.IpaMax && Items.ItemRules.IsIpa(text));
+
     public static WordReference? Parse(string html)
     {
         using var document = new HtmlParser().ParseDocument(html);
@@ -61,10 +67,8 @@ public sealed partial class ScandictProvider(HttpClient client) : IWordReference
             if (document.QuerySelector(".note-null") is not null) return null;
             throw new InvalidDataException("Scandict lookup markup changed.");
         }
-        var british = dictionary.QuerySelectorAll(".dict-top p[title='Anh - Anh'] span")
-            .Select(element => Clean(element.TextContent))
-            .FirstOrDefault(text => text.StartsWith('/') && text.EndsWith('/')
-                && text.Length <= Items.ItemRules.IpaMax && Items.ItemRules.IsIpa(text));
+        var british = Ipa(dictionary, "Anh - Anh");
+        var american = Ipa(dictionary, "Anh - Mỹ");
         var meanings = new List<ReferenceMeaning>();
         // Scandict names the word's main part of speech in the title, but lists verb senses first and often takes the short gloss
         // from the verb ("mouse" is a noun, its gloss is "Rình bắt đến cùng..."). Senses of the main part of speech go first.
@@ -92,7 +96,7 @@ public sealed partial class ScandictProvider(HttpClient client) : IWordReference
             examples.Add(new ReferenceExample(text, string.IsNullOrEmpty(translated) ? null : translated));
             if (examples.Count == SuggestionService.MaxExamples) break;
         }
-        return new WordReference(british, meanings) { Examples = examples };
+        return new WordReference(british, meanings) { AmericanIpa = american, Examples = examples };
 
         void AddMeaning(string text, string? part)
         {

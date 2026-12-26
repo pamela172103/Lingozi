@@ -19,6 +19,9 @@ public sealed record SuggestionsResponse(
     IReadOnlyList<ReferenceExample> Examples)
 {
     public string? Provider { get; init; }
+
+    /// <summary>American pronunciation of a word, from the outside source. <see cref="Ipa"/> is the British one.</summary>
+    public string? AmericanIpa { get; init; }
 }
 
 /// <summary>
@@ -88,7 +91,10 @@ public sealed partial class SuggestionService(
             AddMeanings(reference.VietnameseMeanings, "dictionary");
         }
 
-        return new SuggestionsResponse(ipa, provider.Enabled, available, meanings, examples) { Provider = provider.Name };
+        return new SuggestionsResponse(ipa, provider.Enabled, available, meanings, examples) {
+            Provider = provider.Name,
+            AmericanIpa = kind == ItemKind.Word ? reference?.AmericanIpa : null,
+        };
 
         void AddMeanings(IReadOnlyList<ReferenceMeaning> found, string source)
         {

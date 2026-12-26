@@ -6,7 +6,7 @@ namespace Lingozi.Api.Endpoints;
 
 /// <param name="StudyDays">Days with study among the last 30.</param>
 public sealed record LearnerRow(
-    string Email, string Name, bool IsAdmin, DateTime CreatedAt, DateOnly? LastStudied, int StudyDays,
+    Guid Id, string Email, string Name, bool IsAdmin, bool IsBlocked, DateTime CreatedAt, DateOnly? LastStudied, int StudyDays,
     long Answers, long Correct, int Sets, int Words, int Learned);
 
 public sealed record LearnerPage(IReadOnlyList<LearnerRow> Items, int Page, int PageSize, int Total);
@@ -34,7 +34,7 @@ internal static class LearnerStats
             // A device with a wrong clock may have written days that have not come yet.
             var days = study?.Days.Where(d => d.Key <= today).ToDictionary() ?? [];
             return new Learner(new LearnerRow(
-                account.Email, study?.Name ?? "", admins.IsListed(account.Email.ToLowerInvariant()), account.CreatedAt,
+                account.Id, account.Email, study?.Name ?? "", admins.IsListed(account.Email.ToLowerInvariant()), account.IsBlocked, account.CreatedAt,
                 days.Count > 0 ? days.Keys.Max() : null, days.Keys.Count(d => d > today.AddDays(-Window)),
                 days.Values.Sum(d => d.Answers), days.Values.Sum(d => d.Correct), study?.Sets ?? 0, study?.Words ?? 0, study?.Learned ?? 0),
                 Local(account.CreatedAt), days);
@@ -62,6 +62,7 @@ internal static class LearnerStats
             "created" => rows.OrderByDescending(r => r.CreatedAt),
             "words" => rows.OrderByDescending(r => r.Words),
             "answers" => rows.OrderByDescending(r => r.Answers),
+            "blocked" => rows.OrderByDescending(r => r.IsBlocked).ThenByDescending(r => r.LastStudied ?? DateOnly.MinValue),
             "email" => rows.OrderBy(r => r.Email, StringComparer.OrdinalIgnoreCase),
             _ => rows.OrderByDescending(r => r.LastStudied ?? DateOnly.MinValue),
         };

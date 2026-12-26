@@ -1,7 +1,16 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState, type InputHTMLAttributes, type ReactNode, type Ref } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useState,
+  useSyncExternalStore,
+  type ChangeEvent,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type Ref,
+} from "react";
 
 import type { AuthFailure } from "@/lib/auth/api";
 
@@ -23,6 +32,13 @@ export function Field({ id, label, hint, error, type = "text", ...input }: Field
   const t = useTranslations("Auth.form");
   const [shown, setShown] = useState(false);
   const secret = type === "password";
+  // Text typed (or filled in by the browser) before the page's code has loaded is still in the box, but the form does not know it
+  // and would empty the box at the next change.
+  const adoptEarlyText = useEffectEvent(() => {
+    const target = document.getElementById(id) as HTMLInputElement | null;
+    if (target?.value && target.value !== input.value) input.onChange?.({ target } as ChangeEvent<HTMLInputElement>);
+  });
+  useEffect(() => adoptEarlyText(), []);
   const described = [hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
   return (
     <div className="mt-4">
@@ -68,10 +84,22 @@ export function Field({ id, label, hint, error, type = "text", ...input }: Field
   );
 }
 
+const never = () => () => undefined;
+
+/**
+ * Disabled until the page's code runs: before that the browser itself would send the form, with the password in the address.
+ * A disabled submit button also stops the Enter key.
+ */
 export function SubmitButton({ busy, children }: { busy: boolean; children: ReactNode }) {
+  const ready = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
   return (
     <button
       type="submit"
+      disabled={!ready}
       aria-disabled={busy}
       className={`${buttonBase} mt-6 bg-accent text-on-accent hover:brightness-95 ${busy ? "cursor-not-allowed" : ""}`}
     >

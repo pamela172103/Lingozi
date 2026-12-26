@@ -7,7 +7,7 @@ using MongoDB.Driver;
 
 namespace Lingozi.Library.Persistence;
 
-internal sealed class MongoLibrary(MongoStorage storage, TimeProvider clock) : IKnowledgeItems, IWordCollections, IWordExport
+internal sealed class MongoLibrary(MongoStorage storage, TimeProvider clock) : IKnowledgeItems, IWordCollections, IWordExport, IAccountData
 {
     private const int CollectionPageSize = 20;
     private static readonly Collation Alphabetical = new("en", strength: CollationStrength.Secondary);
@@ -34,6 +34,12 @@ internal sealed class MongoLibrary(MongoStorage storage, TimeProvider clock) : I
 
     private Task<T> WriteAsync<T>(Guid userId, Func<IClientSessionHandle, CancellationToken, Task<T>> write, CancellationToken ct) =>
         storage.WriteAsync($"library:{userId:D}", write, ct);
+
+    public Task DeleteAccountDataAsync(Guid userId, CancellationToken ct) => WriteAsync(userId, async (session, token) =>
+    {
+        await Items.DeleteManyAsync(session, i => i.UserId == userId, cancellationToken: token);
+        return await Collections.DeleteManyAsync(session, c => c.UserId == userId, cancellationToken: token);
+    }, ct);
 
     private static FilterDefinition<KnowledgeItem> Words(Guid userId, Guid? collectionId)
     {

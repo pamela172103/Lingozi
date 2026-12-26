@@ -57,7 +57,7 @@ internal sealed class MongoAccountStore(MongoStorage storage) : IAccountStore
         Users.Find(u => u.Id == id).FirstOrDefaultAsync(ct)!;
 
     public Task<List<AccountSummary>> ListUsersAsync(CancellationToken ct) =>
-        Users.Find(Builders<User>.Filter.Empty).Project(u => new AccountSummary(u.Id, u.Email, u.CreatedAt)).ToListAsync(ct);
+        Users.Find(Builders<User>.Filter.Empty).Project(u => new AccountSummary(u.Id, u.Email, u.CreatedAt, u.BlockedAt != null)).ToListAsync(ct);
 
     public async Task SaveUserAsync(User user, CancellationToken ct)
     {
@@ -70,6 +70,16 @@ internal sealed class MongoAccountStore(MongoStorage storage) : IAccountStore
         {
             await Users.ReplaceOneAsync(Session, u => u.Id == user.Id, user, cancellationToken: ct);
         }
+    }
+
+    public async Task DeleteUserAsync(User user, CancellationToken ct)
+    {
+        await Codes.DeleteManyAsync(Session, c => c.Email == user.NormalizedEmail, cancellationToken: ct);
+        await Outbox.DeleteManyAsync(Session, m => m.ToAddress == user.NormalizedEmail, cancellationToken: ct);
+        await Users.DeleteOneAsync(Session, u => u.Id == user.Id, cancellationToken: ct);
+        // The write guard of the email holds the address too. The unique index still stops two accounts with one email.
+        await storage.Database.GetCollection<BsonDocument>("writeGuards")
+            .DeleteOneAsync(Session, Builders<BsonDocument>.Filter.Eq("_id", "email:" + user.NormalizedEmail), cancellationToken: ct);
     }
 
     public async Task SaveCodeAsync(EmailLoginCode code, CancellationToken ct) =>

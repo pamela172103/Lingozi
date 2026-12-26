@@ -20,5 +20,8 @@ public sealed class User
     /// <summary>No password is accepted before this time (UTC).</summary>
     public DateTime? LockedUntil { get; set; }
 
+    /// <summary>Set while an admin has blocked the account (UTC). Unlike <see cref="LockedUntil"/> it ends only when an admin unblocks it.</summary>
+    public DateTime? BlockedAt { get; set; }
+
     public DateTime CreatedAt { get; set; }
 }

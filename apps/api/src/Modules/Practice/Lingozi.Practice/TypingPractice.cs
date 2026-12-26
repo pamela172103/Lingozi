@@ -1,3 +1,4 @@
+using Lingozi.Mongo;
 using System.Globalization;
 using Lingozi.Library.Collections;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,7 @@ public static class PracticeModule
         {
             services.AddScoped<MongoPracticeStore>();
             services.AddScoped<IPracticeStore>(sp => sp.GetRequiredService<MongoPracticeStore>());
+            services.AddScoped<IAccountData>(sp => sp.GetRequiredService<MongoPracticeStore>());
         }
         return services.AddScoped(sp => new TypingPractice(sp.GetRequiredService<IPracticeStore>(), sp.GetRequiredService<IWordCollections>(), sp.GetRequiredService<TimeProvider>()));
     }

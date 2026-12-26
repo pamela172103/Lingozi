@@ -246,4 +246,32 @@ public sealed class PasswordResetTests(SqlServerApiFactory factory)
         await app.WithDbAsync(async db => Assert.True((await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions
             .SingleAsync(db.Users, u => u.NormalizedEmail == email, TestContext.Current.CancellationToken)).EmailConfirmed));
     }
+
+    [Fact]
+    public async Task ABlockedAccountCannotBeOpenedWithAnEmailedCode()
+    {
+        using var app = factory.WithWebHostBuilder(b => b.UseSetting("Email:SmtpHost", "127.0.0.1").UseSetting("Email:SmtpPort", "1").UseSetting("Email:PollIntervalSeconds", "3600"));
+        var email = TestExtensions.NewEmail();
+        using var me = await SignedInClient.AnonymousAsync(app);
+        using (var registered = await me.SendAsync(HttpMethod.Post, "/api/auth/register", new { email, password = "first-secret" }))
+            Assert.Equal(HttpStatusCode.NoContent, registered.StatusCode);
+        string? before = null;
+        await app.WithDbAsync(async db =>
+        {
+            var user = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.SingleAsync(db.Users, u => u.NormalizedEmail == email, TestContext.Current.CancellationToken);
+            before = user.PasswordHash;
+            user.BlockedAt = DateTime.UtcNow;
+            await db.SaveChangesAsync(TestContext.Current.CancellationToken);
+        });
+
+        using var visitor = await SignedInClient.AnonymousAsync(app);
+        using (var asked = await visitor.SendAsync(HttpMethod.Post, "/api/auth/password/forgot", new { email }))
+            Assert.Equal(HttpStatusCode.NoContent, asked.StatusCode);
+        var code = await app.LatestCodeAsync(email);
+        using (var reset = await visitor.SendAsync(HttpMethod.Post, "/api/auth/password/reset", new { email, code, password = "second-secret" }))
+            Assert.Equal("ERR-AUTH-403-04", await reset.ProblemCodeAsync());
+        using (var session = await visitor.SendAsync(HttpMethod.Get, "/api/auth/me", null)) Assert.Equal(HttpStatusCode.Unauthorized, session.StatusCode);
+        await app.WithDbAsync(async db => Assert.Equal(before, (await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions
+            .SingleAsync(db.Users, u => u.NormalizedEmail == email, TestContext.Current.CancellationToken)).PasswordHash));
+    }
 }

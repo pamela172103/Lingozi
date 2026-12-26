@@ -77,6 +77,7 @@
       "weakPassword": "Mật khẩu này quá dễ đoán. Hãy chọn mật khẩu khác, ít nhất 8 ký tự.",
       "wrongCredentials": "Email hoặc mật khẩu không đúng.",
       "accountLocked": "Bạn đã nhập sai mật khẩu nhiều lần. Hãy thử lại sau {minutes} phút.",
+      "accountBlocked": "Tài khoản này đã bị quản trị viên khóa. Hãy liên hệ người quản lý web để được mở lại.",
       "emailTaken": "Email này đã có tài khoản.",
       "needsEmailCode": "Email này đã có tài khoản nhưng chưa có mật khẩu. Hãy xác nhận email để đặt mật khẩu:",
       "wrongCode": "Mã không đúng. Bạn còn {remaining} lần thử.",
@@ -145,7 +146,33 @@
       "accuracy": "Tỉ lệ đúng",
       "previous": "Trang trước",
       "next": "Trang sau",
-      "page": "Trang {page, number}/{pages, number}"
+      "page": "Trang {page, number}/{pages, number}",
+      "sortBlocked": "Đang bị khóa trước",
+      "blocked": "Đã khóa",
+      "actions": "Thao tác",
+      "actionOn": "{action} tài khoản {email}",
+      "block": "Khóa",
+      "unblock": "Mở khóa",
+      "delete": "Xóa",
+      "blockDone": "Đã khóa {email}.",
+      "unblockDone": "Đã mở khóa {email}.",
+      "deleteDone": "Đã xóa {email} và toàn bộ dữ liệu."
+    },
+    "action": {
+      "block": "Khóa tài khoản",
+      "unblock": "Mở khóa",
+      "delete": "Xóa vĩnh viễn",
+      "blockTitle": "Khóa tài khoản này?",
+      "blockText": "Người này bị đăng xuất ngay và không đăng nhập được cho tới khi bạn mở khóa. Dữ liệu học vẫn được giữ.",
+      "unblockTitle": "Mở khóa tài khoản này?",
+      "unblockText": "Người này đăng nhập lại được bằng mật khẩu cũ và học tiếp với dữ liệu đã lưu.",
+      "deleteTitle": "Xóa vĩnh viễn tài khoản này?",
+      "deleteText": "Mọi bộ từ, từ vựng, ngữ pháp và tiến độ học của người này sẽ bị xóa và không khôi phục được. Nếu chỉ muốn chặn đăng nhập, hãy dùng Khóa.",
+      "typeEmail": "Nhập lại email trên để xác nhận",
+      "cancel": "Hủy",
+      "working": "Đang xử lý…",
+      "starting": "Máy chủ đang khởi động, có thể mất khoảng một phút…",
+      "failed": "Chưa thực hiện được. Hãy thử lại."
     }
   }
 }

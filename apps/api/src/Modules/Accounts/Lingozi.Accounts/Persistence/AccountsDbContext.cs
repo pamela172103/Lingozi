@@ -38,6 +38,7 @@ public sealed class AccountsDbContext(DbContextOptions<AccountsDbContext> option
             entity.Property(e => e.PasswordHash).HasColumnType("nvarchar(max)");
             entity.Property(e => e.SecurityStamp).HasMaxLength(64).IsRequired();
             entity.Property(e => e.LockedUntil).HasColumnType("datetime2(3)");
+            entity.Property(e => e.BlockedAt).HasColumnType("datetime2(3)");
             entity.Property(e => e.CreatedAt).HasColumnType("datetime2(3)");
         });
 

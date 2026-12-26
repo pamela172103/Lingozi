@@ -54,6 +54,7 @@ erDiagram
         nvarchar PasswordHash "null nếu chưa đặt mật khẩu"
         nvarchar SecurityStamp
         datetime2 LockedUntil
+        datetime2 BlockedAt
         int FailedPasswordAttempts
         nvarchar DisplayName
         datetime2 CreatedAt
@@ -181,6 +182,7 @@ Các bảng Identity dùng schema mặc định của ASP.NET Core Identity, đ�
 | Security stamp | `SecurityStamp` | nvarchar | 64 | Không | — | Đổi khi đổi mật khẩu hoặc đăng xuất mọi nơi | Vô hiệu hóa phiên cũ |
 | Concurrency stamp | `ConcurrencyStamp` | nvarchar | 64 | Không | — | Identity quản lý | Optimistic concurrency của Identity |
 | Khóa tới | `LockedUntil` | datetime2(3) | — | Có | — | — | Hết khóa sau 15 phút (NFR-SEC-001) |
+| Quản trị viên khóa lúc | `BlockedAt` | datetime2(3) | — | Có | — | UTC | Null nếu không bị khóa (ADR 0010) |
 | Cho phép khóa | `LockoutEnabled` | bit | — | Không | — | Mặc định 1 | — |
 | Số lần sai | `FailedPasswordAttempts` | int | — | Không | — | Mặc định 0; khóa khi đạt 5 | — |
 | Tên hiển thị | `DisplayName` | nvarchar | 100 | Có | — | — | Hiển thị trên giao diện |

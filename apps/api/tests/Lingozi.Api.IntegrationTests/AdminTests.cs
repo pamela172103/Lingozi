@@ -1,8 +1,12 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using Lingozi.Mongo;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using MongoDB.Bson;
+using MongoDB.Driver;
 
 namespace Lingozi.Api.IntegrationTests;
 
@@ -140,5 +144,148 @@ public sealed class AdminTests(MongoApiFactory factory) : IClassFixture<MongoApi
         var byEmail = await GetAsync(admin, $"learners?search={tag}&sort=email&page=99");
         Assert.Equal(1, byEmail.GetProperty("page").GetInt32());
         Assert.StartsWith("busy", byEmail.GetProperty("items")[0].GetProperty("email").GetString(), StringComparison.Ordinal);
+    }
+
+    private static async Task<Guid> IdAsync(SignedInClient admin, string email) =>
+        (await GetAsync(admin, "learners?search=" + email)).GetProperty("items")[0].GetProperty("id").GetGuid();
+
+    private static async Task ChangeAsync(SignedInClient me, HttpMethod method, string path, HttpStatusCode status, string? code = null)
+    {
+        using var response = await me.SendAsync(method, "/api/admin/learners/" + path, null);
+        Assert.Equal(status, response.StatusCode);
+        if (code is not null) Assert.Equal(code, await response.ProblemCodeAsync());
+    }
+
+    private static async Task<HttpStatusCode> SessionAsync(SignedInClient me)
+    {
+        using var response = await me.SendAsync(HttpMethod.Get, "/api/auth/me", null);
+        return response.StatusCode;
+    }
+
+    [Fact]
+    public async Task ABlockedAccountIsSignedOutUntilUnblocked()
+    {
+        string email = TestExtensions.NewEmail(), other = TestExtensions.NewEmail();
+        using (await RegisterAsync(factory, email)) { }
+        using var app = WithAdmin(email);
+        using var admin = await RegisterAsync(app, email, "login");
+        using var learner = await RegisterAsync(app, other);
+        await StudyAsync(learner, new { name = "Chi" }, 1);
+        var id = await IdAsync(admin, other);
+
+        await ChangeAsync(admin, HttpMethod.Post, $"{id}/block", HttpStatusCode.NoContent);
+        Assert.Equal(HttpStatusCode.Unauthorized, await SessionAsync(learner));
+        Assert.True((await GetAsync(admin, "learners?search=" + other)).GetProperty("items")[0].GetProperty("isBlocked").GetBoolean());
+        using var visitor = await SignedInClient.AnonymousAsync(app);
+        using (var right = await visitor.SendAsync(HttpMethod.Post, "/api/auth/login", new { email = other, password = Password }))
+            Assert.Equal("ERR-AUTH-403-04", await right.ProblemCodeAsync());
+        using (var wrong = await visitor.SendAsync(HttpMethod.Post, "/api/auth/login", new { email = other, password = "not this one" }))
+            Assert.Equal("ERR-AUTH-401-03", await wrong.ProblemCodeAsync());
+
+        await ChangeAsync(admin, HttpMethod.Post, $"{id}/unblock", HttpStatusCode.NoContent);
+        using var back = await RegisterAsync(app, other, "login");
+        using var study = await back.SendAsync(HttpMethod.Get, "/api/study", null);
+        Assert.Equal(1, (await study.JsonAsync()).GetProperty("words").GetArrayLength());
+    }
+
+    // Demo mode accepts any code for an account without a password; a block has to hold there too.
+    [Fact]
+    public async Task ABlockedAccountWithoutAPasswordCannotBeOpenedOrTaken()
+    {
+        string email = TestExtensions.NewEmail(), other = TestExtensions.NewEmail();
+        using (await RegisterAsync(factory, email)) { }
+        using var app = WithAdmin(email);
+        using var admin = await RegisterAsync(app, email, "login");
+        using var learner = await SignedInClient.CreateWithAnyCodeAsync(app, other);
+        await ChangeAsync(admin, HttpMethod.Post, $"{learner.UserId}/block", HttpStatusCode.NoContent);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await SessionAsync(learner));
+        using var visitor = await SignedInClient.AnonymousAsync(app);
+        using (var code = await visitor.SendAsync(HttpMethod.Post, "/api/auth/email-code/verify", new { email = other, code = "123456" }))
+            Assert.Equal("ERR-AUTH-403-04", await code.ProblemCodeAsync());
+        using var register = await visitor.SendAsync(HttpMethod.Post, "/api/auth/register", new { email = other, password = Password });
+        Assert.Equal("ERR-AUTH-403-04", await register.ProblemCodeAsync());
+    }
+
+    [Fact]
+    public async Task DeletingAnAccountRemovesAllItsDataAndNothingElse()
+    {
+        string email = TestExtensions.NewEmail(), gone = TestExtensions.NewEmail(), kept = TestExtensions.NewEmail();
+        using (await RegisterAsync(factory, email)) { }
+        using var app = WithAdmin(email);
+        using var admin = await RegisterAsync(app, email, "login");
+        using var learner = await RegisterAsync(app, gone);
+        using var neighbour = await RegisterAsync(app, kept);
+        await StudyAsync(learner, new { name = "Dũng" }, 1, 2);
+        await StudyAsync(neighbour, new { name = "Giang" }, 1, 2);
+        Guid id = await IdAsync(admin, gone), keptId = await IdAsync(admin, kept);
+        var db = app.Services.GetRequiredService<MongoStorage>().Database;
+        foreach (var name in new[] { "knowledgeItems", "wordCollections", "practiceSessions" })
+        {
+            foreach (var owner in new[] { id, keptId })
+            {
+                await db.GetCollection<BsonDocument>(name).InsertOneAsync(
+                    new BsonDocument { ["_id"] = Uuid(Guid.NewGuid()), ["UserId"] = Uuid(owner) }, cancellationToken: TestContext.Current.CancellationToken);
+            }
+        }
+        foreach (var address in new[] { gone, kept })
+        {
+            await db.GetCollection<BsonDocument>("emailLoginCodes").InsertOneAsync(new BsonDocument("Email", address), cancellationToken: TestContext.Current.CancellationToken);
+            await db.GetCollection<BsonDocument>("emailOutbox").InsertOneAsync(new BsonDocument { ["ToAddress"] = address, ["Status"] = 1 }, cancellationToken: TestContext.Current.CancellationToken);
+        }
+
+        var keptBefore = await TracesAsync(db, keptId, kept);
+        Assert.Equal(10, (await TracesAsync(db, id, gone)).Count); // every collection that may hold data of an account
+        await ChangeAsync(admin, HttpMethod.Delete, $"{id}", HttpStatusCode.NoContent);
+        Assert.Empty(await TracesAsync(db, id, gone));
+        Assert.Equal(keptBefore, await TracesAsync(db, keptId, kept));
+        await ChangeAsync(admin, HttpMethod.Delete, $"{id}", HttpStatusCode.NoContent); // a repeated request is fine
+        await ChangeAsync(admin, HttpMethod.Post, $"{id}/block", HttpStatusCode.NotFound, "ERR-ADMIN-404-01");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, await SessionAsync(learner));
+        Assert.Equal(HttpStatusCode.OK, await SessionAsync(neighbour));
+        using var again = await RegisterAsync(app, gone); // the email is free again and starts empty
+        using var study = await again.SendAsync(HttpMethod.Get, "/api/study", null);
+        Assert.Equal(0, (await study.JsonAsync()).GetProperty("words").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task OnlyAdminsMayChangeAccountsAndNeverAnAdminAccount()
+    {
+        var email = TestExtensions.NewEmail();
+        using (await RegisterAsync(factory, email)) { }
+        using var app = WithAdmin(email);
+        using var admin = await RegisterAsync(app, email, "login");
+        using var learner = await RegisterAsync(app, TestExtensions.NewEmail());
+        using var visitor = await SignedInClient.AnonymousAsync(app);
+        var id = await IdAsync(admin, email);
+        foreach (var (method, path) in new[] { (HttpMethod.Post, $"{id}/block"), (HttpMethod.Post, $"{id}/unblock"), (HttpMethod.Delete, $"{id}") })
+        {
+            await ChangeAsync(visitor, method, path, HttpStatusCode.Unauthorized);
+            await ChangeAsync(learner, method, path, HttpStatusCode.Forbidden, "ERR-ADMIN-403-01");
+            await ChangeAsync(admin, method, path, HttpStatusCode.Conflict, "ERR-ADMIN-409-01");
+            using var forged = await admin.SendAsync(method, "/api/admin/learners/" + path, null, withToken: false);
+            Assert.Equal("ERR-AUTH-400-05", await forged.ProblemCodeAsync());
+        }
+
+        Assert.Equal(HttpStatusCode.OK, await SessionAsync(admin));
+    }
+
+    private static BsonBinaryData Uuid(Guid id) => new(id, GuidRepresentation.Standard);
+
+    /// <summary>The collections with a document that names the account, with the number of documents.</summary>
+    private static async Task<SortedDictionary<string, int>> TracesAsync(IMongoDatabase db, Guid id, string email)
+    {
+        var found = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        foreach (var name in await (await db.ListCollectionNamesAsync(cancellationToken: TestContext.Current.CancellationToken)).ToListAsync(TestContext.Current.CancellationToken))
+        {
+            var documents = await db.GetCollection<BsonDocument>(name).Find(new BsonDocument()).ToListAsync(TestContext.Current.CancellationToken);
+            // A write guard may keep the random id of the account, never its email.
+            var count = documents.Count(d => d.ToString().Contains(email, StringComparison.Ordinal)
+                || (name != "writeGuards" && d.Values.Any(v => v.IsBsonBinaryData && v.AsBsonBinaryData == Uuid(id))));
+            if (count > 0) found[name] = count;
+        }
+
+        return found;
     }
 }

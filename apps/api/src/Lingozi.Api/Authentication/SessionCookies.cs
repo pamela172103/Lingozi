@@ -65,7 +65,7 @@ public static class SessionCookies
             ? await store.ReadUserAsync(id, context.HttpContext.RequestAborted)
             : null;
         var stamp = context.Principal?.FindFirstValue(StampClaim);
-        if (user is not null && (stamp is null ? user.PasswordHash is null : string.Equals(stamp, user.SecurityStamp, StringComparison.Ordinal))) return;
+        if (user is { BlockedAt: null } && (stamp is null ? user.PasswordHash is null : string.Equals(stamp, user.SecurityStamp, StringComparison.Ordinal))) return;
 
         context.RejectPrincipal();
         await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);

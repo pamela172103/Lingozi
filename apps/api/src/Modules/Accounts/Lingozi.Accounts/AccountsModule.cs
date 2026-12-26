@@ -50,6 +50,7 @@ public static class AccountsModule
         services.AddScoped<LoginCodeRequestService>();
         services.AddScoped<LoginCodeVerifier>();
         services.AddScoped<PasswordSignInService>();
+        services.AddScoped<AccountAdministration>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<EmailOutboxDispatcher>();
         services.AddHostedService<EmailOutboxWorker>();

@@ -16,9 +16,11 @@ export interface LearnerOverview {
   days: LearnerDay[];
 }
 export interface LearnerRow {
+  id: string;
   email: string;
   name: string;
   isAdmin: boolean;
+  isBlocked: boolean;
   createdAt: string;
   lastStudied: string | null;
   studyDays: number;

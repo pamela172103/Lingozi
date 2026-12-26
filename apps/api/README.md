@@ -22,6 +22,7 @@ ASP.NET Core Minimal APIs trên .NET 10 LTS. Backend hỗ trợ MongoDB Atlas qu
 | `POST /api/auth/email-code/request`, `/verify` | Đăng nhập bằng mã 6 số; web không còn dùng |
 | `POST /api/auth/logout` | Đăng xuất (US-AUTH-08) |
 | `GET /api/admin/overview`, `/learners` | Thống kê người học; chỉ email trong `Auth__AdminEmails` ([ADR 0010](../../docs/decisions/0010-admin-page.md)) |
+| `POST /api/admin/learners/{id}/block`, `/unblock`, `DELETE /api/admin/learners/{id}` | Khóa, mở khóa, xóa vĩnh viễn tài khoản |
 | `GET /api/study?since=` | Toàn bộ dữ liệu học của tài khoản; 204 nếu chưa có gì mới |
 | `POST /api/study/changes` | Lưu phần thay đổi; 409 nếu máy khác đã lưu trước |
 

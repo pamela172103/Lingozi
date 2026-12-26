@@ -2,7 +2,7 @@
 
 - Cập nhật: 2026-12-26.
 - Giai đoạn: **Vòng 1 — Lưu được kiến thức của riêng mình** (2026-11-08 → 2026-11-21), đang ở bước ② Thiết kế. Vòng 0 xong phần việc. Xem [lộ trình](../product/roadmap.md) §5.
-- Phiên gần nhất: [Trang quản trị](sessions/2026-12-26-03-admin-page.md).
+- Phiên gần nhất: [Khóa và xóa tài khoản](sessions/2026-12-26-04-block-delete-accounts.md).
 - Đã đọc và gộp 4 commit từ `origin/work` vào `main` theo fast-forward, tới `61514e0`. Bàn giao phiên 05 được lưu cùng commit tài liệu tiếp theo; tra bằng `git log -- docs/project/`.
 
 ## Đã hoàn thành
@@ -69,6 +69,8 @@
 - Phiên 2026-12-26 · 02: đăng ký, đăng nhập, đổi và quên mật khẩu bằng email và mật khẩu, thay màn hình nhập mã. Dữ liệu học lưu theo tài khoản. Quên mật khẩu chờ SMTP; sau khi đặt mật khẩu cho tài khoản cũ cần tắt `Auth__AllowAnyCodeForDemo` trên Render. Google làm sau.
 
 - Phiên 2026-12-26 · 03: trang quản trị `/admin` thống kê tài khoản người học; cần `Auth__AdminEmails` trên API ([ADR 0010](../decisions/0010-admin-page.md)). Phiên 02 đã gộp vào `main`.
+
+- Phiên 2026-12-26 · 04: quản trị viên khóa, mở khóa và xóa tài khoản ([ADR 0010](../decisions/0010-admin-page.md)). Phiên 03 đã gộp vào `main`.
 
 ## Hiện trạng các phần
 

@@ -1,3 +1,4 @@
+using Lingozi.Mongo;
 using Lingozi.Library.Collections;
 using Lingozi.Library.Items;
 using Lingozi.Library.Persistence;
@@ -32,6 +33,7 @@ public static class LibraryModule
             services.AddScoped<IKnowledgeItems>(sp => sp.GetRequiredService<MongoLibrary>());
             services.AddScoped<IWordCollections>(sp => sp.GetRequiredService<MongoLibrary>());
             services.AddScoped<IWordExport>(sp => sp.GetRequiredService<MongoLibrary>());
+            services.AddScoped<IAccountData>(sp => sp.GetRequiredService<MongoLibrary>());
         }
 
         services.AddOptions<PronunciationOptions>()

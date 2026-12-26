@@ -15,6 +15,7 @@ const KNOWN_ERRORS = {
   "ERR-AUTH-401-03": "wrongCredentials",
   "ERR-AUTH-403-02": "codeLocked",
   "ERR-AUTH-403-03": "accountLocked",
+  "ERR-AUTH-403-04": "accountBlocked",
   "ERR-AUTH-409-03": "emailTaken",
   "ERR-AUTH-409-04": "needsEmailCode",
   "ERR-AUTH-429-01": "rateLimited",
@@ -61,12 +62,13 @@ async function failureOf(response: Response): Promise<AuthFailure | "starting"> 
 }
 
 /**
- * Sends one auth request. Takes a fresh antiforgery token once when the server refuses the old one (ERR-AUTH-400-05), and keeps
+ * Sends one request that changes something. Takes a fresh antiforgery token once when the server refuses the old one (ERR-AUTH-400-05), and keeps
  * trying while the API is still starting: until it answers, it has not handled the request.
  */
-export async function authRequest(
-  path: "register" | "login" | "logout" | "password/forgot" | "password/reset",
-  body: Record<string, string>,
+export async function sendRequest(
+  method: "POST" | "DELETE",
+  url: string,
+  body?: Record<string, string>,
   onStarting: () => void = () => undefined,
 ): Promise<AuthResult> {
   const startedAt = Date.now();
@@ -75,11 +77,11 @@ export async function authRequest(
     let failure: AuthFailure | "starting";
     try {
       const token = await ensureXsrfToken(refreshed);
-      const response = await fetch(`/api/auth/${path}`, {
-        method: "POST",
+      const response = await fetch(url, {
+        method,
         credentials: "same-origin",
-        headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": token },
-        body: JSON.stringify(body),
+        headers: { ...(body && { "Content-Type": "application/json" }), "X-XSRF-TOKEN": token },
+        body: body && JSON.stringify(body),
       });
       if (response.ok) return null;
       failure = await failureOf(response);
@@ -98,4 +100,12 @@ export async function authRequest(
     }
     return failure;
   }
+}
+
+export function authRequest(
+  path: "register" | "login" | "logout" | "password/forgot" | "password/reset",
+  body: Record<string, string>,
+  onStarting?: () => void,
+): Promise<AuthResult> {
+  return sendRequest("POST", `/api/auth/${path}`, body, onStarting);
 }

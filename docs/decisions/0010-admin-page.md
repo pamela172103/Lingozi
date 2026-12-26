@@ -8,7 +8,14 @@
 1. **Địa chỉ riêng `/admin`**, là trang Next.js, cùng màu và phông với web học. Không có liên kết từ web học; công cụ tìm kiếm được yêu cầu không lập chỉ mục. Dùng chung tài khoản và trang đăng nhập.
 2. **Quyền xem** nằm ở biến môi trường `Auth__AdminEmails` của API (nhiều email cách nhau bằng dấu phẩy, mặc định không ai có quyền). API đọc lại tài khoản và kiểm tra ở mỗi request; tài khoản phải có mật khẩu.
 3. **Không ai chiếm được email quản trị.** Đăng ký không chứng minh chủ hộp thư, nên email trong danh sách mà chưa có mật khẩu thì không đăng ký và không đặt mật khẩu được, trừ khi nhập mã gửi tới email. Vì vậy phải đăng ký trước, thêm biến sau.
-4. **Chỉ xem, chỉ có số lượng.** `GET /api/admin/overview` và `GET /api/admin/learners` trả email, tên hiển thị, ngày và các con số. Không trả từ, nghĩa, ghi chú hay ngữ pháp.
+4. **Chỉ có số lượng.** `GET /api/admin/overview` và `GET /api/admin/learners` trả email, tên hiển thị, ngày và các con số. Không trả từ, nghĩa, ghi chú hay ngữ pháp.
+
+## Khóa và xóa (bổ sung 2026-12-26 theo yêu cầu chủ dự án)
+
+- **Khóa:** `BlockedAt` trên tài khoản. Mọi phiên hết hiệu lực ngay; mật khẩu, mã email và chế độ demo đều không mở được (`ERR-AUTH-403-04`). Dữ liệu giữ nguyên. Quản trị viên mở khóa bất cứ lúc nào, người học đăng nhập lại bằng mật khẩu cũ. Khác với khóa tạm 15 phút do nhập sai mật khẩu (`LockedUntil`).
+- **Xóa:** xóa vĩnh viễn, không có thùng rác. Tài khoản bị khóa trước, dữ liệu từng module bị xóa, tài khoản bị xóa cuối cùng; nếu lỗi giữa chừng thì tài khoản vẫn còn trong danh sách để xóa lại. Module mới có dữ liệu người dùng phải cài đặt `IAccountData`.
+- Email trong `Auth__AdminEmails` không thể bị khóa hay xóa (`ERR-ADMIN-409-01`). Muốn làm vậy phải bỏ email khỏi biến trước.
+- Người đã bị xóa đăng ký lại được bằng email cũ. Muốn chặn hẳn thì dùng Khóa.
 
 ## Cách tính
 

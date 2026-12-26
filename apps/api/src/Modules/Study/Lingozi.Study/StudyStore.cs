@@ -9,7 +9,7 @@ using MongoDB.Driver;
 namespace Lingozi.Study;
 
 /// <summary>Word sets, words and learning progress of each account (ADR 0009). MongoDB only.</summary>
-public sealed class StudyStore(MongoStorage storage, IWordExport library, TimeProvider clock)
+public sealed class StudyStore(MongoStorage storage, IWordExport library, TimeProvider clock) : IAccountData
 {
     private const int RememberedRequests = 20;
 
@@ -106,6 +106,13 @@ public sealed class StudyStore(MongoStorage storage, IWordExport library, TimePr
             return new StudyWrite(StudyWriteOutcome.Saved, profile.Version);
         }, ct);
     }
+
+    public Task DeleteAccountDataAsync(Guid userId, CancellationToken ct) => WriteAsync(userId, async (session, token) =>
+    {
+        await Words.DeleteManyAsync(session, w => w.UserId == userId, cancellationToken: token);
+        await Sets.DeleteManyAsync(session, s => s.UserId == userId, cancellationToken: token);
+        return await Profiles.DeleteOneAsync(session, p => p.Id == userId, cancellationToken: token);
+    }, ct);
 
     private Task<ProfileDocument> StartAsync(Guid userId, CancellationToken ct) => WriteAsync(userId, async (session, token) =>
     {

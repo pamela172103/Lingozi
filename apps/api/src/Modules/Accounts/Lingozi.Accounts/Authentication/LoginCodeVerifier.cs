@@ -18,6 +18,9 @@ public enum LoginCodeVerifyOutcome
 
     /// <summary>No usable code: expired, used, or replaced by a newer code: ERR-AUTH-400-03.</summary>
     Unavailable,
+
+    /// <summary>The code is right but an admin has blocked the account; nothing was changed: ERR-AUTH-403-04.</summary>
+    Blocked,
 }
 
 public sealed record LoginCodeVerifyResult(LoginCodeVerifyOutcome Outcome, string? Email = null, Guid? UserId = null, int RemainingAttempts = 0, string? SecurityStamp = null);
@@ -47,7 +50,9 @@ public sealed class LoginCodeVerifier(IAccountStore store, LoginCodeHasher hashe
             if (development.Enabled)
             {
                 // "Any code" never opens an account that is protected by a password.
-                if ((await store.FindUserAsync(normalized, ct))?.PasswordHash is not null)
+                var existing = await store.FindUserAsync(normalized, ct);
+                if (existing?.BlockedAt is not null) return new LoginCodeVerifyResult(LoginCodeVerifyOutcome.Blocked);
+                if (existing?.PasswordHash is not null)
                     return new LoginCodeVerifyResult(LoginCodeVerifyOutcome.Mismatch, RemainingAttempts: MaxAttempts);
                 var developmentUser = await FindOrCreateUserAsync(normalized, now, confirmed: false, null, ct);
                 return new LoginCodeVerifyResult(LoginCodeVerifyOutcome.Succeeded, normalized, developmentUser.Id, SecurityStamp: developmentUser.SecurityStamp);
@@ -72,6 +77,12 @@ public sealed class LoginCodeVerifier(IAccountStore store, LoginCodeHasher hashe
             if (code is not null && hasher.Verify(normalized, code, active.CodeHmac))
             {
                 active.ConsumedAt = now;
+                if ((await store.FindUserAsync(normalized, ct))?.BlockedAt is not null)
+                {
+                    await store.SaveCodeAsync(active, ct);
+                    return new LoginCodeVerifyResult(LoginCodeVerifyOutcome.Blocked);
+                }
+
                 var user = await FindOrCreateUserAsync(normalized, now, confirmed: true, change, ct);
 
                 await store.SaveCodeAsync(active, ct);

@@ -27,6 +27,8 @@ internal static class AuthProblems
 
     public static IResult WrongCredentials() => Create(StatusCodes.Status401Unauthorized, "Unauthorized", "ERR-AUTH-401-03");
 
+    public static IResult AccountBlocked() => Create(StatusCodes.Status403Forbidden, "Forbidden", "ERR-AUTH-403-04");
+
     public static IResult EmailTaken() => Create(StatusCodes.Status409Conflict, "Conflict", "ERR-AUTH-409-03");
 
     public static IResult NeedsEmailCode() => Create(StatusCodes.Status409Conflict, "Conflict", "ERR-AUTH-409-04");

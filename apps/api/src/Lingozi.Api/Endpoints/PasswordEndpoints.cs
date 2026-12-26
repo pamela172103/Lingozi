@@ -87,6 +87,8 @@ internal static partial class PasswordEndpoints
                 return AuthProblems.WrongCode(result.RemainingAttempts);
             case LoginCodeVerifyOutcome.Locked:
                 return AuthProblems.CodeLocked();
+            case LoginCodeVerifyOutcome.Blocked:
+                return AuthProblems.AccountBlocked();
             default:
                 return AuthProblems.CodeUnavailable();
         }
@@ -116,6 +118,8 @@ internal static partial class PasswordEndpoints
                 return AuthProblems.EmailTaken();
             case PasswordOutcome.NeedsEmailCode:
                 return AuthProblems.NeedsEmailCode();
+            case PasswordOutcome.Blocked:
+                return AuthProblems.AccountBlocked();
             case PasswordOutcome.Locked:
                 LogLocked(logger);
                 return AuthProblems.AccountLocked(result.RetryAfterSeconds, context.Response);

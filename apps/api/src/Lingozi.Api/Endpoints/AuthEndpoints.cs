@@ -156,6 +156,8 @@ internal static partial class AuthEndpoints
                 return AuthProblems.WrongCode(result.RemainingAttempts);
             case LoginCodeVerifyOutcome.Locked:
                 return AuthProblems.CodeLocked();
+            case LoginCodeVerifyOutcome.Blocked:
+                return AuthProblems.AccountBlocked();
             default:
                 return AuthProblems.CodeUnavailable();
         }

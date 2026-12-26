@@ -25,6 +25,9 @@ public enum PasswordOutcome
 
     /// <summary>The email has an account without a password; only its mailbox can prove who owns it: ERR-AUTH-409-04.</summary>
     NeedsEmailCode,
+
+    /// <summary>An admin has blocked the account. Sign-in tells this only once the password is right: ERR-AUTH-403-04.</summary>
+    Blocked,
 }
 
 public sealed record PasswordResult(PasswordOutcome Outcome, User? User = null, int RetryAfterSeconds = 0);
@@ -71,6 +74,8 @@ public sealed class PasswordSignInService(IAccountStore store, TimeProvider cloc
             var user = await store.FindUserAsync(normalized, ct);
             if (user?.PasswordHash is not null) return new PasswordResult(PasswordOutcome.EmailTaken);
 
+            if (user?.BlockedAt is not null) return new PasswordResult(PasswordOutcome.Blocked);
+
             // An admin email is never handed to whoever registers it first.
             if (admins.IsListed(normalized)) return new PasswordResult(PasswordOutcome.NeedsEmailCode);
 
@@ -100,7 +105,9 @@ public sealed class PasswordSignInService(IAccountStore store, TimeProvider cloc
         return await store.WriteAsync(normalized, async ct =>
         {
             var user = await store.FindUserAsync(normalized, ct);
-            return user is null ? new PasswordResult(PasswordOutcome.WrongCredentials) : await CheckAsync(user, password, ct);
+            if (user is null) return new PasswordResult(PasswordOutcome.WrongCredentials);
+            var check = await CheckAsync(user, password, ct);
+            return check.Outcome == PasswordOutcome.Succeeded && user.BlockedAt is not null ? new PasswordResult(PasswordOutcome.Blocked) : check;
         }, cancellationToken);
     }
 

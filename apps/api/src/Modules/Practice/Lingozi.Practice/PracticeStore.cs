@@ -48,9 +48,11 @@ internal sealed class SqlPracticeStore(PracticeDbContext db) : IPracticeStore
     }
 }
 
-internal sealed class MongoPracticeStore(MongoStorage storage) : IPracticeStore
+internal sealed class MongoPracticeStore(MongoStorage storage) : IPracticeStore, IAccountData
 {
     private IMongoCollection<PracticeSession> Sessions => storage.Database.GetCollection<PracticeSession>("practiceSessions");
+
+    public Task DeleteAccountDataAsync(Guid userId, CancellationToken ct) => Sessions.DeleteManyAsync(s => s.UserId == userId, ct);
 
     public Task InitializeAsync(CancellationToken ct) =>
         Sessions.Indexes.CreateOneAsync(new CreateIndexModel<PracticeSession>(Builders<PracticeSession>.IndexKeys.Ascending(s => s.UserId).Descending(s => s.StartedAt)), cancellationToken: ct);

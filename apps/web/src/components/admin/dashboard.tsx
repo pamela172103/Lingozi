@@ -34,7 +34,7 @@ export function AdminDashboard() {
   return (
     <>
       <header className="bg-(--look-brand) text-(--look-on-brand)">
-        <div className="mx-auto flex min-h-16 max-w-[1080px] flex-wrap items-center gap-x-1 px-4 py-2 sm:px-5">
+        <div className="mx-auto flex min-h-16 max-w-[1240px] flex-wrap items-center gap-x-1 px-4 py-2 sm:px-5">
           <p className="mr-auto text-[22px] font-extrabold whitespace-nowrap sm:text-[25px]">
             Lingozi <span className="text-[17px] font-bold sm:text-[19px]">{t("title")}</span>
           </p>
@@ -47,7 +47,7 @@ export function AdminDashboard() {
           </button>
         </div>
       </header>
-      <main className="mx-auto max-w-[1080px] px-5 pt-8 pb-20 text-primary">
+      <main className="mx-auto max-w-[1240px] px-5 pt-8 pb-20 text-primary">
         {failure === "forbidden" ? (
           <>
             <h1 className="text-[34px] leading-[1.15] font-extrabold">{t("forbiddenTitle")}</h1>
@@ -117,7 +117,7 @@ export function AdminDashboard() {
                     </tbody>
                   </table>
                 </details>
-                <LearnerTable />
+                <LearnerTable onChanged={retry} />
               </>
             )}
           </>

@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lingozi.Accounts.Persistence;
 
-public sealed record AccountSummary(Guid Id, string Email, DateTime CreatedAt);
+public sealed record AccountSummary(Guid Id, string Email, DateTime CreatedAt, bool IsBlocked);
 
 public interface IAccountStore
 {
@@ -19,6 +19,8 @@ public interface IAccountStore
     /// <summary>Every account, for the admin statistics.</summary>
     Task<List<AccountSummary>> ListUsersAsync(CancellationToken ct);
     Task SaveUserAsync(User user, CancellationToken ct);
+    /// <summary>Removes the account, its sign-in codes and its queued mail.</summary>
+    Task DeleteUserAsync(User user, CancellationToken ct);
     Task SaveCodeAsync(EmailLoginCode code, CancellationToken ct);
     Task<List<EmailOutboxMessage>> GetDueAsync(DateTime now, int count, CancellationToken ct);
     Task<EmailOutboxMessage?> ClaimAsync(EmailOutboxMessage message, DateTime now, CancellationToken ct);
@@ -65,12 +67,19 @@ internal sealed class SqlAccountStore(AccountsDbContext db) : IAccountStore
         db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
 
     public Task<List<AccountSummary>> ListUsersAsync(CancellationToken ct) =>
-        db.Users.AsNoTracking().Select(u => new AccountSummary(u.Id, u.Email, u.CreatedAt)).ToListAsync(ct);
+        db.Users.AsNoTracking().Select(u => new AccountSummary(u.Id, u.Email, u.CreatedAt, u.BlockedAt != null)).ToListAsync(ct);
 
     public Task SaveUserAsync(User user, CancellationToken ct)
     {
         if (db.Entry(user).State == EntityState.Detached) db.Users.Add(user);
         return Task.CompletedTask;
+    }
+
+    public async Task DeleteUserAsync(User user, CancellationToken ct)
+    {
+        await db.EmailLoginCodes.Where(c => c.Email == user.NormalizedEmail).ExecuteDeleteAsync(ct);
+        await db.EmailOutbox.Where(m => m.ToAddress == user.NormalizedEmail).ExecuteDeleteAsync(ct);
+        db.Users.Remove(user);
     }
 
     public Task SaveCodeAsync(EmailLoginCode code, CancellationToken ct) => Task.CompletedTask;

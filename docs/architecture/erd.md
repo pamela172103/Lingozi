@@ -180,9 +180,9 @@ Các bảng Identity dùng schema mặc định của ASP.NET Core Identity, đ�
 | Mật khẩu băm | `PasswordHash` | nvarchar | max | Có | — | `PasswordHasher` của Identity | Null với tài khoản chỉ đăng nhập Google hoặc Facebook |
 | Security stamp | `SecurityStamp` | nvarchar | 64 | Không | — | Đổi khi đổi mật khẩu hoặc đăng xuất mọi nơi | Vô hiệu hóa phiên cũ |
 | Concurrency stamp | `ConcurrencyStamp` | nvarchar | 64 | Không | — | Identity quản lý | Optimistic concurrency của Identity |
-| Khóa tới | `LockoutEnd` | datetimeoffset | — | Có | — | — | Hết khóa sau 15 phút (NFR-SEC-001) |
+| Khóa tới | `LockedUntil` | datetime2(3) | — | Có | — | — | Hết khóa sau 15 phút (NFR-SEC-001) |
 | Cho phép khóa | `LockoutEnabled` | bit | — | Không | — | Mặc định 1 | — |
-| Số lần sai | `AccessFailedCount` | int | — | Không | — | Mặc định 0; khóa khi đạt 5 | — |
+| Số lần sai | `FailedPasswordAttempts` | int | — | Không | — | Mặc định 0; khóa khi đạt 5 | — |
 | Tên hiển thị | `DisplayName` | nvarchar | 100 | Có | — | — | Hiển thị trên giao diện |
 | Thời điểm tạo | `CreatedAt` | datetime2(3) | — | Không | — | UTC | — |
 

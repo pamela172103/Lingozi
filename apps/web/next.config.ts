@@ -19,9 +19,10 @@ const nextConfig: NextConfig = {
       fallback: [],
     };
   },
-  // Addresses of the earlier library.
+  // Addresses of the earlier library and of the earlier sign-in by code.
   async redirects() {
     return [
+      { source: "/auth/code", destination: "/auth/login", permanent: false },
       { source: "/library/grammar/:path*", destination: "/#/nguphap", permanent: false },
       { source: "/library/:path*", destination: "/", permanent: false },
     ];

@@ -1,7 +1,7 @@
 {
   "App": {
     "title": "Lingozi",
-    "description": "Thư viện tiếng Anh riêng của bạn"
+    "description": "Học tiếng Anh bằng từ của bạn"
   },
   "SystemStatus": {
     "heading": "Trạng thái hệ thống",
@@ -16,50 +16,72 @@
     "unknown": "Không xác định"
   },
   "Auth": {
+    "form": {
+      "email": "Email",
+      "password": "Mật khẩu",
+      "repeat": "Nhập lại mật khẩu",
+      "passwordHint": "Ít nhất {min} ký tự.",
+      "showPassword": "Hiện mật khẩu",
+      "starting": "Máy chủ đang khởi động, có thể mất khoảng một phút…"
+    },
     "login": {
       "title": "Đăng nhập",
       "metaTitle": "Đăng nhập · Lingozi",
-      "subtitle": "Đăng nhập hoặc tạo tài khoản mới.",
-      "google": "Tiếp tục với Google",
-      "facebook": "Tiếp tục với Facebook",
+      "subtitle": "Bộ từ và tiến độ học được lưu theo tài khoản của bạn.",
+      "submit": "Đăng nhập",
+      "sending": "Đang đăng nhập",
+      "forgot": "Quên mật khẩu?",
+      "noAccount": "Chưa có tài khoản?",
+      "register": "Đăng ký",
+      "earlierAccount": "Nếu trước đây bạn vào bằng mã 6 số, hãy đăng ký bằng chính email đó để đặt mật khẩu.",
       "or": "hoặc",
-      "email": "Tiếp tục với email",
-      "emailLabel": "Email",
-      "sendCode": "Tiếp tục",
-      "sending": "Đang tiếp tục",
-      "sendCodeWait": "Tiếp tục (đợi {seconds} giây)",
-      "comingSoon": "{provider} chưa khả dụng: đang chờ cấu hình đăng nhập."
+      "provider": "Tiếp tục với {provider}",
+      "comingSoon": "(sắp có)"
     },
-    "code": {
-      "title": "Nhập mã",
-      "metaTitle": "Nhập mã · Lingozi",
-      "intro": "Chúng tôi đã gửi mã 6 số tới {email}.",
-      "developmentIntro": "Chế độ phát triển: nhập 6 chữ số bất kỳ để đăng nhập với {email}. Không gửi email.",
-      "developmentLabel": "Email sẽ được kết nối ở phase sau",
-      "validity": "Mã có hiệu lực 10 phút (còn {remaining}).",
-      "groupLabel": "Mã đăng nhập 6 số",
-      "digitLabel": "Chữ số {index} trong 6",
-      "confirm": "Xác nhận",
-      "notReceived": "Không nhận được mã?",
-      "changeEmail": "Đổi email",
-      "wrongCode": "Mã không đúng. Bạn còn {remaining} lần thử.",
-      "locked": "Mã này đã bị khóa do nhập sai nhiều lần. Hãy yêu cầu mã mới.",
-      "unavailable": "Mã đã hết hạn hoặc đã dùng. Hãy yêu cầu mã mới.",
-      "newCode": "Gửi mã mới",
-      "verifying": "Đang xác nhận",
-      "rateLimited": "Vui lòng đợi {seconds} giây trước khi thử lại.",
-      "invalidEmail": "Email không đúng định dạng.",
-      "session": "Phiên làm việc không hợp lệ. Vui lòng tải lại trang.",
-      "network": "Mất kết nối. Vui lòng thử lại."
+    "register": {
+      "title": "Đăng ký",
+      "metaTitle": "Đăng ký · Lingozi",
+      "subtitle": "Tạo tài khoản để lưu bộ từ và tiến độ học.",
+      "submit": "Tạo tài khoản",
+      "sending": "Đang tạo tài khoản",
+      "haveAccount": "Đã có tài khoản?",
+      "login": "Đăng nhập"
+    },
+    "forgot": {
+      "title": "Quên mật khẩu",
+      "metaTitle": "Quên mật khẩu · Lingozi",
+      "subtitle": "Nhập email của tài khoản. Lingozi sẽ gửi mã 6 số để bạn đặt mật khẩu mới.",
+      "submit": "Gửi mã",
+      "sending": "Đang gửi mã",
+      "sent": "Nhập mã 6 số vừa gửi tới {email} và mật khẩu mới. Mã có hiệu lực 10 phút.",
+      "code": "Mã 6 số",
+      "newPassword": "Mật khẩu mới",
+      "save": "Đặt mật khẩu",
+      "saving": "Đang đặt mật khẩu",
+      "again": "Gửi lại mã hoặc đổi email",
+      "back": "Về trang đăng nhập"
     },
     "footer": {
       "privacy": "Chính sách quyền riêng tư",
       "dataDeletion": "Xóa dữ liệu"
     },
     "error": {
-      "400-01": "Email không đúng định dạng.",
-      "429-01": "Vui lòng đợi {seconds} giây trước khi gửi lại.",
-      "400-05": "Phiên làm việc không hợp lệ. Vui lòng tải lại trang.",
+      "invalidEmail": "Email không đúng định dạng.",
+      "passwordMissing": "Vui lòng nhập mật khẩu.",
+      "passwordShort": "Mật khẩu cần ít nhất {min} ký tự.",
+      "passwordMismatch": "Hai mật khẩu chưa giống nhau.",
+      "codeFormat": "Mã gồm 6 chữ số.",
+      "weakPassword": "Mật khẩu này quá dễ đoán. Hãy chọn mật khẩu khác, ít nhất 8 ký tự.",
+      "wrongCredentials": "Email hoặc mật khẩu không đúng.",
+      "accountLocked": "Bạn đã nhập sai mật khẩu nhiều lần. Hãy thử lại sau {minutes} phút.",
+      "emailTaken": "Email này đã có tài khoản.",
+      "needsEmailCode": "Email này đã có tài khoản nhưng chưa có mật khẩu. Hãy xác nhận email để đặt mật khẩu:",
+      "wrongCode": "Mã không đúng. Bạn còn {remaining} lần thử.",
+      "codeLocked": "Mã này đã bị khóa do nhập sai nhiều lần. Hãy gửi lại mã.",
+      "codeUnavailable": "Mã đã hết hạn hoặc đã dùng. Hãy gửi lại mã.",
+      "rateLimited": "Bạn thao tác quá nhanh. Hãy thử lại sau {minutes} phút.",
+      "emailUnavailable": "Lingozi chưa gửi được email nên chưa đặt lại mật khẩu được.",
+      "session": "Phiên làm việc không hợp lệ. Vui lòng tải lại trang.",
       "network": "Mất kết nối. Vui lòng thử lại."
     }
   }

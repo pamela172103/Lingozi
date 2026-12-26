@@ -51,10 +51,10 @@ erDiagram
         nvarchar Email
         nvarchar NormalizedEmail UK
         bit EmailConfirmed
-        nvarchar PasswordHash "null nếu chỉ dùng Google/Facebook"
+        nvarchar PasswordHash "null nếu chưa đặt mật khẩu"
         nvarchar SecurityStamp
-        datetimeoffset LockoutEnd
-        int AccessFailedCount
+        datetime2 LockedUntil
+        int FailedPasswordAttempts
         nvarchar DisplayName
         datetime2 CreatedAt
     }

@@ -1,138 +1,101 @@
 /** Browser calls to the auth API. Same origin only: Next.js proxies /api/* to ASP.NET Core (ADR 0001). */
 
-export type RequestCodeResult =
-  | { kind: "sent"; resendAfterSeconds: number; developmentMode?: boolean }
-  | { kind: "invalid-email" }
-  | { kind: "rate-limited"; retryAfterSeconds: number }
-  | { kind: "session-error" }
-  | { kind: "network-error" };
-
 const XSRF_COOKIE = "XSRF-TOKEN";
-export const DEFAULT_RETRY_AFTER_SECONDS = 60;
+const DEFAULT_RETRY_AFTER_SECONDS = 60;
+/** How long to wait for an API that is starting; on Render's free plan that takes about 40 seconds. */
+const WAKE_LIMIT_MS = 90_000;
+const WAKE_RETRY_MS = 3_000;
+
+const KNOWN_ERRORS = {
+  "ERR-AUTH-400-01": "invalidEmail",
+  "ERR-AUTH-400-03": "codeUnavailable",
+  "ERR-AUTH-400-05": "session",
+  "ERR-AUTH-400-06": "weakPassword",
+  "ERR-AUTH-401-01": "wrongCode",
+  "ERR-AUTH-401-03": "wrongCredentials",
+  "ERR-AUTH-403-02": "codeLocked",
+  "ERR-AUTH-403-03": "accountLocked",
+  "ERR-AUTH-409-03": "emailTaken",
+  "ERR-AUTH-409-04": "needsEmailCode",
+  "ERR-AUTH-429-01": "rateLimited",
+  "ERR-AUTH-503-01": "emailUnavailable",
+} as const;
+
+export type AuthError = (typeof KNOWN_ERRORS)[keyof typeof KNOWN_ERRORS] | "network";
+export interface AuthFailure {
+  error: AuthError;
+  /** Whole minutes until the next try makes sense (at least 1). */
+  minutes: number;
+  remaining: number;
+}
+/** Null when the request succeeded. */
+export type AuthResult = AuthFailure | null;
 
 function readXsrfToken(): string | null {
   const entry = document.cookie.split("; ").find((c) => c.startsWith(`${XSRF_COOKIE}=`));
   return entry ? decodeURIComponent(entry.slice(XSRF_COOKIE.length + 1)) : null;
 }
 
-export async function ensureXsrfToken(forceRefresh: boolean): Promise<string | null> {
+async function ensureXsrfToken(forceRefresh: boolean): Promise<string> {
   const existing = forceRefresh ? null : readXsrfToken();
   if (existing) return existing;
   await fetch("/api/auth/antiforgery", { credentials: "same-origin", cache: "no-store" });
-  return readXsrfToken();
+  return readXsrfToken() ?? "";
 }
 
-export async function problemCode(response: Response): Promise<string | null> {
+async function failureOf(response: Response): Promise<AuthFailure | "starting"> {
+  let body: { code?: unknown; remainingAttempts?: unknown } = {};
   try {
-    const body: unknown = await response.json();
-    if (typeof body === "object" && body !== null && "code" in body && typeof body.code === "string") return body.code;
+    body = ((await response.json()) as typeof body | null) ?? {};
   } catch {
     // Not a problem document.
   }
-  return null;
+  const known = KNOWN_ERRORS[body.code as keyof typeof KNOWN_ERRORS];
+  if (!known && [502, 503, 504].includes(response.status)) return "starting";
+  const seconds = Number.parseInt(response.headers.get("Retry-After") ?? "", 10);
+  return {
+    error: known ?? "network",
+    minutes: Math.max(1, Math.ceil((seconds > 0 ? seconds : DEFAULT_RETRY_AFTER_SECONDS) / 60)),
+    remaining: typeof body.remainingAttempts === "number" ? body.remainingAttempts : 0,
+  };
 }
 
-export async function post(path: string, body: unknown, token: string): Promise<Response> {
-  return fetch(path, {
-    method: "POST",
-    credentials: "same-origin",
-    headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": token },
-    body: JSON.stringify(body),
-  });
-}
-
-/** US-AUTH-01: asks the API to email a 6-digit code. Retries once with a fresh antiforgery token (ERR-AUTH-400-05). */
-export async function requestEmailCode(email: string): Promise<RequestCodeResult> {
-  try {
-    for (const forceRefresh of [false, true]) {
-      const token = await ensureXsrfToken(forceRefresh);
-      if (!token) return { kind: "session-error" };
-
-      const response = await post("/api/auth/email-code/request", { email }, token);
-      if (response.status === 202) {
-        const data = (await response.json()) as { resendAfterSeconds?: number; status?: string };
-        return {
-          kind: "sent",
-          resendAfterSeconds: data.resendAfterSeconds ?? DEFAULT_RETRY_AFTER_SECONDS,
-          ...(data.status === "development-code" ? { developmentMode: true } : {}),
-        };
-      }
-      if (response.status === 429) {
-        const seconds = Number.parseInt(response.headers.get("Retry-After") ?? "", 10);
-        return {
-          kind: "rate-limited",
-          retryAfterSeconds: Number.isFinite(seconds) && seconds > 0 ? seconds : DEFAULT_RETRY_AFTER_SECONDS,
-        };
-      }
-      const code = await problemCode(response);
-      if (response.status === 400 && code === "ERR-AUTH-400-01") return { kind: "invalid-email" };
-      if (response.status === 400 && code === "ERR-AUTH-400-05" && !forceRefresh) continue;
-      if (response.status === 400 && code === "ERR-AUTH-400-05") return { kind: "session-error" };
-      return { kind: "network-error" };
+/**
+ * Sends one auth request. Takes a fresh antiforgery token once when the server refuses the old one (ERR-AUTH-400-05), and keeps
+ * trying while the API is still starting: until it answers, it has not handled the request.
+ */
+export async function authRequest(
+  path: "register" | "login" | "password/forgot" | "password/reset",
+  body: Record<string, string>,
+  onStarting: () => void = () => undefined,
+): Promise<AuthResult> {
+  const startedAt = Date.now();
+  let refreshed = false;
+  for (;;) {
+    let failure: AuthFailure | "starting";
+    try {
+      const token = await ensureXsrfToken(refreshed);
+      const response = await fetch(`/api/auth/${path}`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json", "X-XSRF-TOKEN": token },
+        body: JSON.stringify(body),
+      });
+      if (response.ok) return null;
+      failure = await failureOf(response);
+    } catch {
+      return { error: "network", minutes: 1, remaining: 0 };
     }
-    return { kind: "session-error" };
-  } catch {
-    return { kind: "network-error" };
-  }
-}
-
-export type VerifyCodeResult =
-  | { kind: "signed-in"; redirectTo: string }
-  | { kind: "wrong-code"; remainingAttempts: number }
-  | { kind: "locked" }
-  | { kind: "unavailable" }
-  | { kind: "rate-limited"; retryAfterSeconds: number }
-  | { kind: "invalid-email" }
-  | { kind: "session-error" }
-  | { kind: "network-error" };
-
-async function problemBody(response: Response): Promise<{ code: string | null; remainingAttempts: number | null }> {
-  try {
-    const body: unknown = await response.json();
-    if (typeof body === "object" && body !== null) {
-      const code = "code" in body && typeof body.code === "string" ? body.code : null;
-      const remaining =
-        "remainingAttempts" in body && typeof body.remainingAttempts === "number" ? body.remainingAttempts : null;
-      return { code, remainingAttempts: remaining };
+    if (failure === "starting") {
+      if (Date.now() - startedAt > WAKE_LIMIT_MS) return { error: "network", minutes: 1, remaining: 0 };
+      onStarting();
+      await new Promise((resolve) => setTimeout(resolve, WAKE_RETRY_MS));
+      continue;
     }
-  } catch {
-    // Not a problem document.
-  }
-  return { code: null, remainingAttempts: null };
-}
-
-/** US-AUTH-02: checks the 6-digit code. Retries once with a fresh antiforgery token (ERR-AUTH-400-05). */
-export async function verifyEmailCode(email: string, code: string): Promise<VerifyCodeResult> {
-  try {
-    for (const forceRefresh of [false, true]) {
-      const token = await ensureXsrfToken(forceRefresh);
-      if (!token) return { kind: "session-error" };
-
-      const response = await post("/api/auth/email-code/verify", { email, code }, token);
-      if (response.status === 200) {
-        const data = (await response.json()) as { redirectTo?: string };
-        return { kind: "signed-in", redirectTo: data.redirectTo ?? "/" };
-      }
-      if (response.status === 429) {
-        const seconds = Number.parseInt(response.headers.get("Retry-After") ?? "", 10);
-        return {
-          kind: "rate-limited",
-          retryAfterSeconds: Number.isFinite(seconds) && seconds > 0 ? seconds : DEFAULT_RETRY_AFTER_SECONDS,
-        };
-      }
-      const { code: errorCode, remainingAttempts } = await problemBody(response);
-      if (response.status === 401 && errorCode === "ERR-AUTH-401-01") {
-        return { kind: "wrong-code", remainingAttempts: remainingAttempts ?? 0 };
-      }
-      if (response.status === 403 && errorCode === "ERR-AUTH-403-02") return { kind: "locked" };
-      if (response.status === 400 && errorCode === "ERR-AUTH-400-03") return { kind: "unavailable" };
-      if (response.status === 400 && errorCode === "ERR-AUTH-400-01") return { kind: "invalid-email" };
-      if (response.status === 400 && errorCode === "ERR-AUTH-400-05" && !forceRefresh) continue;
-      if (response.status === 400 && errorCode === "ERR-AUTH-400-05") return { kind: "session-error" };
-      return { kind: "network-error" };
+    if (failure.error === "session" && !refreshed) {
+      refreshed = true;
+      continue;
     }
-    return { kind: "session-error" };
-  } catch {
-    return { kind: "network-error" };
+    return failure;
   }
 }

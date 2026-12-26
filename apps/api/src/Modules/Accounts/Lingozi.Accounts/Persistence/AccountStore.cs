@@ -11,6 +11,9 @@ public interface IAccountStore
     Task InvalidateCodesAsync(string email, DateTime now, CancellationToken ct);
     Task AddCodeAsync(EmailLoginCode code, EmailOutboxMessage message, CancellationToken ct);
     Task<User?> FindUserAsync(string email, CancellationToken ct);
+    /// <summary>Reads an account without the write lock.</summary>
+    Task<User?> ReadUserAsync(string email, CancellationToken ct);
+    Task<User?> ReadUserAsync(Guid id, CancellationToken ct);
     Task SaveUserAsync(User user, CancellationToken ct);
     Task SaveCodeAsync(EmailLoginCode code, CancellationToken ct);
     Task<List<EmailOutboxMessage>> GetDueAsync(DateTime now, int count, CancellationToken ct);
@@ -50,6 +53,12 @@ internal sealed class SqlAccountStore(AccountsDbContext db) : IAccountStore
 
     public Task<User?> FindUserAsync(string email, CancellationToken ct) =>
         db.Users.FirstOrDefaultAsync(u => u.NormalizedEmail == email, ct);
+
+    public Task<User?> ReadUserAsync(string email, CancellationToken ct) =>
+        db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.NormalizedEmail == email, ct);
+
+    public Task<User?> ReadUserAsync(Guid id, CancellationToken ct) =>
+        db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
 
     public Task SaveUserAsync(User user, CancellationToken ct)
     {

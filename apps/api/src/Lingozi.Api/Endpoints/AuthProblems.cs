@@ -23,6 +23,22 @@ internal static class AuthProblems
 
     public static IResult BadAntiforgery() => Create(StatusCodes.Status400BadRequest, "Bad Request", "ERR-AUTH-400-05");
 
+    public static IResult InvalidPassword() => Create(StatusCodes.Status400BadRequest, "Bad Request", "ERR-AUTH-400-06");
+
+    public static IResult WrongCredentials() => Create(StatusCodes.Status401Unauthorized, "Unauthorized", "ERR-AUTH-401-03");
+
+    public static IResult EmailTaken() => Create(StatusCodes.Status409Conflict, "Conflict", "ERR-AUTH-409-03");
+
+    public static IResult NeedsEmailCode() => Create(StatusCodes.Status409Conflict, "Conflict", "ERR-AUTH-409-04");
+
+    public static IResult EmailUnavailable() => Create(StatusCodes.Status503ServiceUnavailable, "Service Unavailable", "ERR-AUTH-503-01");
+
+    public static IResult AccountLocked(int retryAfterSeconds, HttpResponse response)
+    {
+        response.Headers.RetryAfter = retryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return Create(StatusCodes.Status403Forbidden, "Forbidden", "ERR-AUTH-403-03");
+    }
+
     public static IResult TooManyRequests(int retryAfterSeconds, HttpResponse response)
     {
         response.Headers.RetryAfter = retryAfterSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture);

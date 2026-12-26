@@ -1,3 +1,6 @@
+using System.Security.Claims;
+using Lingozi.Accounts.Persistence;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace Lingozi.Api.Authentication;
@@ -6,6 +9,7 @@ namespace Lingozi.Api.Authentication;
 public static class SessionCookies
 {
     public const string Name = "__Host-lingozi.session";
+    private const string StampClaim = "lingozi:stamp";
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(14);
 
     public static IServiceCollection AddSessionCookies(this IServiceCollection services) =>
@@ -25,6 +29,7 @@ public static class SessionCookies
                     context.Response.StatusCode = StatusCodes.Status401Unauthorized;
                     return Task.CompletedTask;
                 };
+                options.Events.OnValidatePrincipal = ValidateAsync;
                 options.Events.OnRedirectToAccessDenied = context =>
                 {
                     context.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -32,4 +37,37 @@ public static class SessionCookies
                 };
             })
             .Services;
+
+    public static Task SignInAsync(HttpContext context, Guid userId, string email, string securityStamp)
+    {
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(
+        [
+            new Claim(ClaimTypes.NameIdentifier, userId.ToString()),
+            new Claim(ClaimTypes.Email, email),
+            new Claim(StampClaim, securityStamp),
+        ], CookieAuthenticationDefaults.AuthenticationScheme));
+        return context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, new AuthenticationProperties
+        {
+            IsPersistent = true,
+            ExpiresUtc = DateTimeOffset.UtcNow.Add(Lifetime),
+            AllowRefresh = true,
+        });
+    }
+
+    /// <summary>
+    /// Ends the session when the account is gone or its password changed since. A session from before 2026-12-26 has no stamp;
+    /// it lasts until the account gets a password.
+    /// </summary>
+    private static async Task ValidateAsync(CookieValidatePrincipalContext context)
+    {
+        var store = context.HttpContext.RequestServices.GetRequiredService<IAccountStore>();
+        var user = Guid.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+            ? await store.ReadUserAsync(id, context.HttpContext.RequestAborted)
+            : null;
+        var stamp = context.Principal?.FindFirstValue(StampClaim);
+        if (user is not null && (stamp is null ? user.PasswordHash is null : string.Equals(stamp, user.SecurityStamp, StringComparison.Ordinal))) return;
+
+        context.RejectPrincipal();
+        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+    }
 }

@@ -15,14 +15,18 @@ ASP.NET Core Minimal APIs trên .NET 10 LTS. Backend hỗ trợ MongoDB Atlas qu
 | `GET /health/ready` | API và database sẵn sàng |
 | `GET /api/system/status` | Trạng thái API, database, số migration chưa áp dụng (trang kiểm tra của walking skeleton) |
 | `GET /api/auth/antiforgery` | Cấp token antiforgery (cookie `XSRF-TOKEN`) |
-| `POST /api/auth/email-code/request` | Gửi mã đăng nhập 6 số tới email (US-AUTH-01) |
+| `POST /api/auth/register`, `/login` | Đăng ký, đăng nhập bằng email và mật khẩu |
+| `POST /api/auth/password` | Đổi mật khẩu; các phiên khác bị đăng xuất |
+| `POST /api/auth/password/forgot`, `/password/reset` | Gửi mã tới email và đặt mật khẩu mới; trả 503 khi chưa có SMTP hoặc đang bật mã bất kỳ |
+| `GET /api/auth/me` | Email đang đăng nhập và tài khoản đã có mật khẩu chưa |
+| `POST /api/auth/email-code/request`, `/verify` | Đăng nhập bằng mã 6 số; web không còn dùng |
 | `POST /api/auth/logout` | Đăng xuất (US-AUTH-08) |
 | `GET /api/study?since=` | Toàn bộ dữ liệu học của tài khoản; 204 nếu chưa có gì mới |
 | `POST /api/study/changes` | Lưu phần thay đổi; 409 nếu máy khác đã lưu trước |
 
 - Cấu hình MongoDB gồm `Database__Provider=MongoDb`, `ConnectionStrings__MongoDb` và `Database__MongoName` (mặc định `lingozi`). SQL Server dùng `ConnectionStrings__Lingozi` và `Database__ApplyMigrationsOnStartup` (mặc định `false`, Development là `true`).
 - Đăng nhập cần `Auth__LoginCodeHmacKey` (base64, ≥ 32 byte). Cấu hình gửi mã qua `Email__SmtpHost`, `Email__SmtpPort`, `Email__SmtpUseTls`, `Email__SmtpUsername`, `Email__SmtpPassword` và `Email__FromAddress`. Khi chưa có SMTP, thư chờ trong outbox.
-- **Tạm thời cho demo:** `Auth__AllowAnyCodeForDemo=true` cho phép đăng nhập bằng 6 chữ số bất kỳ ở mọi môi trường, không gửi email. Khi bật, ai cũng vào được tài khoản của bất kỳ email nào. Mặc định tắt; phải tắt và xóa dữ liệu demo, gồm `dataProtectionKeys` để hủy các phiên cũ, trước khi có người dùng thật.
+- **Tạm thời cho demo:** `Auth__AllowAnyCodeForDemo=true` cho phép vào tài khoản **chưa có mật khẩu** bằng 6 chữ số bất kỳ ở mọi môi trường. Khi bật, đăng ký bằng email của tài khoản đó sẽ đặt mật khẩu và giữ dữ liệu; quên mật khẩu không dùng được. Mặc định tắt; phải tắt và xóa dữ liệu demo, gồm `dataProtectionKeys` để hủy các phiên cũ, trước khi có người dùng thật.
 - Phiên bản gói được quản lý tập trung trong `Directory.Packages.props`, có ghim phụ thuộc gián tiếp để vá lỗ hổng.
 - Lệnh chạy và kiểm tra: xem [hướng dẫn chạy local](../../docs/guides/local-development.md).
 

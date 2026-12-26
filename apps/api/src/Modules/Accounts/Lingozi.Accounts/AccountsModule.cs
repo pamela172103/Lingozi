@@ -48,6 +48,7 @@ public static class AccountsModule
         services.AddSingleton<EmailOutboxPayload>();
         services.AddScoped<LoginCodeRequestService>();
         services.AddScoped<LoginCodeVerifier>();
+        services.AddScoped<PasswordSignInService>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         services.AddScoped<EmailOutboxDispatcher>();
         services.AddHostedService<EmailOutboxWorker>();

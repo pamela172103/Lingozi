@@ -91,7 +91,7 @@ Write-Host ''
 if ($apiOk) { Write-Host '  API     http://localhost:5080  (log: logs\api.log)' -ForegroundColor Green } else { Write-Host '  API chua san sang. Xem logs\api.err.log' -ForegroundColor Red }
 if ($webOk) { Write-Host '  Web     http://localhost:3000  (log: logs\web.log)' -ForegroundColor Green } else { Write-Host '  Web chua san sang. Xem logs\web.err.log' -ForegroundColor Red }
 if ($env:Auth__AllowAnyDevelopmentCode -ne "false") {
-  Write-Host '  Development login: enter any 6 digits. No email or Mailpit needed.' -ForegroundColor Yellow
+  Write-Host '  Sign-in: press Dang ky, enter an email and a password. No Mailpit needed.' -ForegroundColor Yellow
 } elseif (Test-Port 8025) {
   Write-Host '  Mailpit http://localhost:8025' -ForegroundColor Green
 }

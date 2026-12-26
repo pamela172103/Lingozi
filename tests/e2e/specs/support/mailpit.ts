@@ -18,7 +18,7 @@ export async function codeFromMailpit(email: string): Promise<string> {
       const message = (await (
         await fetch(`${mailpit}/api/v1/message/${first.ID}`)
       ).json()) as { Text: string; Subject: string };
-      expect(message.Subject).toBe("Mã đăng nhập Lingozi");
+      expect(message.Subject).toBe("Mã xác nhận Lingozi");
       const match = /\b(\d{6})\b/u.exec(message.Text);
       expect(match).not.toBeNull();
       return match![1]!;

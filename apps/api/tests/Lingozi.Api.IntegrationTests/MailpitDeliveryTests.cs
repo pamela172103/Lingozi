@@ -66,7 +66,7 @@ public sealed class MailpitDeliveryTests(MailpitApiFactory factory) : IClassFixt
                 if (m.GetProperty("To").EnumerateArray().Any(t => string.Equals(t.GetProperty("Address").GetString(), email, StringComparison.Ordinal)))
                 {
                     var full = await mailpit.GetFromJsonAsync<JsonElement>("/api/v1/message/" + m.GetProperty("ID").GetString(), TestContext.Current.CancellationToken);
-                    Assert.Equal("Mã đăng nhập Lingozi", full.GetProperty("Subject").GetString());
+                    Assert.Equal("Mã xác nhận Lingozi", full.GetProperty("Subject").GetString());
                     text = full.GetProperty("Text").GetString();
                 }
             }

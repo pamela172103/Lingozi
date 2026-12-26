@@ -50,6 +50,12 @@ internal sealed class MongoAccountStore(MongoStorage storage) : IAccountStore
     public Task<User?> FindUserAsync(string email, CancellationToken ct) =>
         Users.Find(Session, u => u.NormalizedEmail == email).FirstOrDefaultAsync(ct)!;
 
+    public Task<User?> ReadUserAsync(string email, CancellationToken ct) =>
+        Users.Find(u => u.NormalizedEmail == email).FirstOrDefaultAsync(ct)!;
+
+    public Task<User?> ReadUserAsync(Guid id, CancellationToken ct) =>
+        Users.Find(u => u.Id == id).FirstOrDefaultAsync(ct)!;
+
     public async Task SaveUserAsync(User user, CancellationToken ct)
     {
         if (user.Id == Guid.Empty)

@@ -20,7 +20,7 @@ public enum LoginCodeVerifyOutcome
     Unavailable,
 }
 
-public sealed record LoginCodeVerifyResult(LoginCodeVerifyOutcome Outcome, string? Email = null, Guid? UserId = null, int RemainingAttempts = 0);
+public sealed record LoginCodeVerifyResult(LoginCodeVerifyOutcome Outcome, string? Email = null, Guid? UserId = null, int RemainingAttempts = 0, string? SecurityStamp = null);
 
 /// <summary>
 /// FR-AUTH-CODE-002: checks the newest usable code of an email, counts wrong attempts (BR-AUTH-002), and on success
@@ -30,7 +30,8 @@ public sealed class LoginCodeVerifier(IAccountStore store, LoginCodeHasher hashe
 {
     public const int MaxAttempts = 5;
 
-    public async Task<LoginCodeVerifyResult> VerifyAsync(string? email, string? code, CancellationToken cancellationToken)
+    /// <param name="change">Applied to the account in the same transaction once the code is right (new password).</param>
+    public async Task<LoginCodeVerifyResult> VerifyAsync(string? email, string? code, CancellationToken cancellationToken, Action<User>? change = null)
     {
         if (!EmailAddressNormalizer.TryNormalize(email, out var normalized))
         {
@@ -45,8 +46,11 @@ public sealed class LoginCodeVerifier(IAccountStore store, LoginCodeHasher hashe
             var now = clock.GetUtcNow().UtcDateTime;
             if (development.Enabled)
             {
-                var developmentUser = await FindOrCreateUserAsync(normalized, now, confirmed: false, ct);
-                return new LoginCodeVerifyResult(LoginCodeVerifyOutcome.Succeeded, normalized, developmentUser.Id);
+                // "Any code" never opens an account that is protected by a password.
+                if ((await store.FindUserAsync(normalized, ct))?.PasswordHash is not null)
+                    return new LoginCodeVerifyResult(LoginCodeVerifyOutcome.Mismatch, RemainingAttempts: MaxAttempts);
+                var developmentUser = await FindOrCreateUserAsync(normalized, now, confirmed: false, null, ct);
+                return new LoginCodeVerifyResult(LoginCodeVerifyOutcome.Succeeded, normalized, developmentUser.Id, SecurityStamp: developmentUser.SecurityStamp);
             }
 
             // Codes of this email from the last hour (rate limits allow at most 5 per hour, BR-AUTH-009).
@@ -68,10 +72,10 @@ public sealed class LoginCodeVerifier(IAccountStore store, LoginCodeHasher hashe
             if (code is not null && hasher.Verify(normalized, code, active.CodeHmac))
             {
                 active.ConsumedAt = now;
-                var user = await FindOrCreateUserAsync(normalized, now, confirmed: true, ct);
+                var user = await FindOrCreateUserAsync(normalized, now, confirmed: true, change, ct);
 
                 await store.SaveCodeAsync(active, ct);
-                return new LoginCodeVerifyResult(LoginCodeVerifyOutcome.Succeeded, normalized, user.Id);
+                return new LoginCodeVerifyResult(LoginCodeVerifyOutcome.Succeeded, normalized, user.Id, SecurityStamp: user.SecurityStamp);
             }
 
             active.Attempts++;
@@ -87,7 +91,7 @@ public sealed class LoginCodeVerifier(IAccountStore store, LoginCodeHasher hashe
         }, cancellationToken);
     }
 
-    private async Task<User> FindOrCreateUserAsync(string normalized, DateTime now, bool confirmed, CancellationToken ct)
+    private async Task<User> FindOrCreateUserAsync(string normalized, DateTime now, bool confirmed, Action<User>? change, CancellationToken ct)
     {
         var user = await store.FindUserAsync(normalized, ct);
         if (user is null)
@@ -102,6 +106,7 @@ public sealed class LoginCodeVerifier(IAccountStore store, LoginCodeHasher hashe
             };
         }
         else if (confirmed) user.EmailConfirmed = true;
+        change?.Invoke(user);
         await store.SaveUserAsync(user, ct);
         return user;
     }

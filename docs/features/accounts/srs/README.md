@@ -79,7 +79,7 @@ Mô tả Input, Xử lý, Output của từng FR nằm trong file SRS của stor
 | `BR-AUTH-007` | Không lộ sự tồn tại của tài khoản | Gửi mã, nhập email Facebook | Cùng phản hồi và cùng HTTP status cho email có và không có tài khoản; thư được ghi vào outbox, không gửi trực tiếp trong request | — |
 | `BR-AUTH-008` | Phiên đăng nhập | Đăng nhập thành công | Cookie `__Host-lingozi.session`: HttpOnly, Secure, SameSite=Lax; hết hạn trượt 14 ngày không hoạt động | Development dùng HTTP: không có tiền tố `__Host-` và không Secure |
 | `BR-AUTH-009` | Giới hạn gửi mã | Gửi mã | Mỗi email tối đa 1 mã mỗi 60 giây và 5 mã mỗi giờ. Vượt thì 429 và không gửi | — |
-| `BR-AUTH-010` | Không có mật khẩu | — | Không có chức năng đặt hoặc đổi mật khẩu. Thay bằng mã đăng nhập (US-AUTH-02). Mục này thay cho quy tắc mật khẩu của v0.2 | — |
+| `BR-AUTH-010` | Mật khẩu | — | Từ 2026-12-26, đăng ký và đăng nhập bằng email và mật khẩu 8 đến 128 ký tự; sai 5 lần liên tiếp thì khóa 15 phút (ADR 0004, sửa đổi 2026-12-26). Mục này thay cho quy tắc "không có mật khẩu" của v0.3 | — |
 | `BR-AUTH-011` | Chống chuyển hướng mở | Có `returnUrl` | Chỉ chấp nhận đường dẫn nội bộ bắt đầu bằng `/` và không bắt đầu bằng `//`; ngược lại dùng `/library` | — |
 | `BR-AUTH-012` | Một tài khoản ngoài thuộc một người | Liên kết hoặc tạo bằng Google/Facebook | (`LoginProvider`, `ProviderKey`) là duy nhất; đã thuộc user khác thì ERR-AUTH-409-01 | — |
 | `BR-AUTH-013` | Giới hạn theo IP | Gọi endpoint xác thực | Gửi mã: 10 lần/10 phút/IP. Xác minh mã: 20 lần/10 phút/IP. Bắt đầu đăng nhập ngoài: 20 lần/phút/IP. Vượt thì ERR-AUTH-429-01 | — |

@@ -22,6 +22,7 @@ public sealed class MongoApiFactory : WebApplicationFactory<Program>, IAsyncLife
         builder.UseSetting("Auth:AllowAnyCodeForDemo", "true");
         builder.UseSetting("Auth:RequestCodePerIpPer10Minutes", "1000");
         builder.UseSetting("Auth:VerifyCodePerIpPer10Minutes", "1000");
+        builder.UseSetting("Auth:PasswordPerIpPer10Minutes", "1000");
     }
 
     public override async ValueTask DisposeAsync()

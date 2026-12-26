@@ -1,6 +1,6 @@
 # ADR 0004 — Xác thực: ASP.NET Core Identity, cookie cùng site, Google, Facebook
 
-- **Trạng thái:** Accepted (2026-11-08), **được sửa đổi 2026-11-09** — xem mục "Sửa đổi 2026-11-09" ở cuối. Phần mật khẩu trong bản gốc không còn hiệu lực. Quy tắc liên kết tài khoản Google (`Q-04`) theo phương án mặc định trong ADR này. **Bổ sung 2026-11-08:** chủ dự án yêu cầu thêm đăng nhập Facebook (mục "Bổ sung: Facebook Login" ở cuối).
+- **Trạng thái:** Accepted (2026-11-08), **được sửa đổi 2026-11-09** — xem mục "Sửa đổi 2026-11-09" ở cuối. Mật khẩu trở lại từ 2026-12-26 — xem mục "Sửa đổi 2026-12-26". Quy tắc liên kết tài khoản Google (`Q-04`) theo phương án mặc định trong ADR này. **Bổ sung 2026-11-08:** chủ dự án yêu cầu thêm đăng nhập Facebook (mục "Bổ sung: Facebook Login" ở cuối).
 - **Ngày:** 2026-11-08.
 - **Liên quan:** FEAT-01, [PRD](../product/prd.md) NFR-PRIV-001, NFR-SEC-001; [brainstorm](../product/brainstorms/personal-english-knowledge.md) `Q-04`.
 
@@ -108,3 +108,18 @@ Chủ dự án yêu cầu FEAT-01 theo luồng không mật khẩu (đăng nhậ
 - Nhà cung cấp email production (`MAIL-01`) chưa chọn; mã chỉ gửi được trên Mailpit cho đến khi có nhà cung cấp.
 
 **Trạng thái:** Accepted (chủ dự án yêu cầu 2026-11-09 và xác nhận các con số bảo mật cùng ngày: mã 6 số, hiệu lực 10 phút, dùng một lần; sai 5 lần thì vô hiệu; tối đa 1 mã mỗi 60 giây và 5 mã mỗi giờ cho một email).
+
+## Sửa đổi 2026-12-26: đăng ký và đăng nhập bằng email, mật khẩu
+
+Chủ dự án yêu cầu "đăng ký, đăng nhập bình thường", đăng nhập bằng Gmail làm sau. Mục này thay quyết định "không mật khẩu" ngày 2026-11-09. Mã 6 số chỉ còn dùng để đặt lại mật khẩu.
+
+- **Mật khẩu:** 8 đến 128 ký tự, không trùng email, không nằm trong danh sách quá phổ biến. Băm bằng `PasswordHasher` của Identity (PBKDF2, HMAC-SHA512, 210.000 vòng).
+- **Sai mật khẩu:** 5 lần liên tiếp thì khóa 15 phút. Email không tồn tại và mật khẩu sai nhận cùng một câu trả lời. Trang đăng ký có báo email đã có tài khoản.
+- **Phiên:** cookie mang theo security stamp và được kiểm tra ở mỗi request. Đặt, đổi hoặc đặt lại mật khẩu thì các phiên khác hết hiệu lực.
+- **Tài khoản cũ chưa có mật khẩu:** khi cờ "mã bất kỳ" còn bật, đăng ký bằng đúng email đó sẽ đặt mật khẩu và giữ dữ liệu, vì lúc này ai cũng vào được tài khoản. Khi cờ tắt, phải xác nhận qua mã gửi tới email.
+- **Cờ "mã bất kỳ"** (`Auth__AllowAnyCodeForDemo`, `Auth__AllowAnyDevelopmentCode`) không mở được tài khoản đã có mật khẩu.
+- **Giới hạn theo IP:** 100 request mỗi 10 phút cho đăng ký, đăng nhập và đổi mật khẩu. Trên Render, API thấy mọi người dùng chung một IP nên ngưỡng này không đặt thấp hơn.
+
+**Chưa có:** xác thực email khi đăng ký. `EmailConfirmed` chỉ là đúng sau khi nhập mã gửi tới email. Vì vậy, khi làm đăng nhập Google, **không được tự liên kết** với tài khoản có `EmailConfirmed = 0`.
+
+**Trạng thái:** Accepted (chủ dự án yêu cầu 2026-12-26). Các con số (độ dài, 5 lần, 15 phút) là mặc định, chờ chủ dự án xác nhận.

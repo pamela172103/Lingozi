@@ -19,7 +19,7 @@ Là người dùng không nhận được mã, tôi muốn biết cách xử lý
 
 **Ngoài phạm vi:**
 
-- Đặt lại mật khẩu (không còn, BR-AUTH-010).
+- Đặt lại mật khẩu (có từ 2026-12-26, xem ADR 0004; chưa có story riêng).
 
 ## 2. Yêu cầu áp dụng
 

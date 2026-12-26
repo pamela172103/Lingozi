@@ -11,7 +11,7 @@ public sealed class AuthOptions
     public bool AllowAnyDevelopmentCode { get; set; }
 
     /// <summary>
-    /// Temporary demo switch that works in every environment: any 6 digits sign in as any email, so accounts are unprotected.
+    /// Temporary demo switch that works in every environment: any 6 digits sign in as any email that has no password yet. Accounts with a password are not affected.
     /// Off by default. Turn it off before real people use the site.
     /// </summary>
     public bool AllowAnyCodeForDemo { get; set; }
@@ -27,6 +27,10 @@ public sealed class AuthOptions
     /// <summary>Code verification attempts allowed per IP address per 10 minutes (BR-AUTH-013).</summary>
     [Range(1, 100_000)]
     public int VerifyCodePerIpPer10Minutes { get; set; } = 20;
+
+    /// <summary>Registrations, password sign-ins and password changes allowed per IP address per 10 minutes. Each account also locks after 5 wrong passwords.</summary>
+    [Range(1, 100_000)]
+    public int PasswordPerIpPer10Minutes { get; set; } = 100;
 
     internal byte[] GetKeyBytes()
     {

@@ -2,7 +2,7 @@
 
 - Module: `AUTH` (backend: module `Accounts`, schema `accounts`).
 - Vòng: 1 (2026-11-08 → 2026-11-21).
-- Trạng thái: **Thiết kế v0.3 (2026-11-09), chờ chủ dự án duyệt để đạt DoR**. Chưa có code nghiệp vụ.
+- Trạng thái: thiết kế v0.3 (2026-11-09). **Từ 2026-12-26, cách đăng nhập đang chạy là email và mật khẩu** ([ADR 0004](../../decisions/0004-authentication.md), sửa đổi 2026-12-26). SRS, wireframe và test case của v0.3 còn mô tả đăng nhập bằng mã, chưa viết lại.
 - Nguồn:
   - [PRD](../../product/prd.md) FEAT-01, NFR-PRIV-001, NFR-SEC-001/002.
   - [MVP](../../product/mvp-scope.md).
@@ -14,13 +14,13 @@
 
 **Có trong vòng này:**
 
-- Đăng nhập hoặc tạo tài khoản bằng mã 6 số gửi qua email. Không có mật khẩu.
+- Đăng ký, đăng nhập, đổi và đặt lại mật khẩu bằng email (từ 2026-12-26). Mã 6 số chỉ còn dùng để đặt lại mật khẩu.
 - Đăng nhập bằng Google và Facebook. Facebook được xác minh bằng mã email trước khi tạo hoặc liên kết tài khoản.
 - Liên kết Google/Facebook trong Cài đặt tài khoản.
 - Giữ phiên đăng nhập, đăng xuất, bảo vệ thư viện riêng tư.
 - Trang chính sách quyền riêng tư và hướng dẫn xóa dữ liệu (`Q-12`).
 
-**Không có:** mật khẩu (đặt, đổi, đặt lại), xác thực hai lớp, đăng nhập bằng Apple hoặc nhà cung cấp khác, đổi email, xóa tài khoản tự phục vụ.
+**Không có:** xác thực email khi đăng ký, xác thực hai lớp, đăng nhập bằng Apple hoặc nhà cung cấp khác, đổi email, xóa tài khoản tự phục vụ.
 
 ## Thay đổi so với v0.2
 
@@ -38,6 +38,7 @@
 | --- | --- | --- |
 | US-AUTH-01 | **Đã code (2026-11-10), chờ chủ dự án duyệt** | Backend, frontend theo ảnh Figma, test. Còn thiếu để chạy thật ở production: `MAIL-01` (nhà cung cấp email); khi đó trạng thái là `integration ready` (gửi được tới Mailpit, chưa gửi tới hộp thư thật). Chưa có: xác minh mã (US-AUTH-02), gửi lại mã (US-AUTH-07), nút Google/Facebook (US-AUTH-04/05), trang pháp lý (US-AUTH-10). |
 | US-AUTH-02 | **Đã code (2026-11-10), chờ chủ dự án duyệt** | Xác minh mã, tạo tài khoản lần đầu, cookie phiên, chuyển tới trang chủ. Test: 9 integration, 61 Vitest, E2E. Chưa có: gửi lại mã (US-AUTH-07). |
+| Email và mật khẩu (chưa có mã story) | **Đã code (2026-12-26), chờ chủ dự án duyệt** | Đăng ký, đăng nhập, đổi mật khẩu, quên mật khẩu. Quên mật khẩu cần SMTP (`MAIL-01`). Thay màn hình nhập mã của US-AUTH-01, 02 |
 | US-AUTH-08 | **Đã code (2026-12-26), chờ chủ dự án duyệt** | Nút Đăng xuất ở "Của tôi", `POST /api/auth/logout`; chưa đối chiếu từng AC và wireframe |
 | US-AUTH-09 | Một phần (2026-12-26) | Chưa đăng nhập thì về trang đăng nhập và quay lại đúng trang sau khi vào; chưa đối chiếu từng AC |
 | US-AUTH-03 → 07, 10 | Chưa code | |

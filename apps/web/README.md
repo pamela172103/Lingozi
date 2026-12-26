@@ -2,7 +2,7 @@
 
 Next.js 16.4.5 (App Router), React 19.3.1, TypeScript 6.0.3 strict, Tailwind CSS 4.3.5, next-intl 4.14.9 ([ADR 0003](../../docs/decisions/0003-frontend-stack.md)).
 
-Trang chủ `/` là web học trong `public/app/`: HTML, CSS và JavaScript thuần, không qua build ([ADR 0009](../../docs/decisions/0009-study-app.md)). Next.js phục vụ `/auth/login`, `/auth/code`, `/status`, `/config.js` và chuyển tiếp `/api/*`.
+Trang chủ `/` là web học trong `public/app/`: HTML, CSS và JavaScript thuần, không qua build ([ADR 0009](../../docs/decisions/0009-study-app.md)). Next.js phục vụ `/auth/login`, `/auth/register`, `/auth/forgot`, `/status`, `/config.js` và chuyển tiếp `/api/*`.
 
 | Đường dẫn               | Nội dung                                                                                                                                       |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -136,6 +136,7 @@ app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => fa
 app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
 app.MapSystemEndpoints();
 app.MapAuthEndpoints();
+app.MapPasswordEndpoints();
 app.MapLibraryEndpoints();
 app.MapCollectionEndpoints();
 app.MapPracticeEndpoints();
@@ -149,6 +150,6 @@ public partial class Program;
 internal static partial class StartupLog
 {
     [LoggerMessage(Level = LogLevel.Warning,
-        Message = "Auth:AllowAnyCodeForDemo is on: any 6 digits sign in as any email. Turn it off before real use.")]
+        Message = "Auth:AllowAnyCodeForDemo is on: any 6 digits sign in as any email that has no password. Turn it off before real use.")]
     public static partial void DemoSignInEnabled(ILogger logger);
 }

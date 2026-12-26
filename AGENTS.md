@@ -171,7 +171,8 @@ Trước khi kết thúc mỗi phiên làm việc:
 
 - Thứ tự trường trên form: Từ vựng = Từ\*, Phiên âm, Loại từ, Nghĩa\*, Ví dụ, Ghi chú; Ngữ pháp = Tên cấu trúc\*, Công thức\*, Ý nghĩa, Ví dụ, Ghi chú. Không có trường "Nguồn". Mỗi form một cột.
 - Từ vựng và Ngữ pháp là hai thư viện riêng trong menu, không có bước "chọn loại".
-- Màn hình đăng nhập và nhập mã không theo theme; nút Google và Facebook hiện nhưng `disabled` cho tới US-AUTH-04, 05.
+- Đăng nhập bằng email và mật khẩu từ 2026-12-26 (ADR 0004); không quay lại màn hình nhập mã.
+- Màn hình đăng nhập, đăng ký không theo theme; nút Google và Facebook hiện nhưng `disabled` cho tới US-AUTH-04, 05.
 - Người dùng là BA, dùng Windows và PowerShell: đưa lệnh PowerShell khi hướng dẫn chạy; trả lời bằng tiếng Việt.
 - Wireframe là SVG sinh bằng `tools/wireframes/` (xem §14), không vẽ tay và không dùng ASCII.
 
@@ -197,7 +198,6 @@ Trước khi kết thúc mỗi phiên làm việc:
 
 ### Kiểm thử không ổn định đã biết (không do code thư viện)
 
-- `apps/web/src/components/auth/code-entry.test.tsx` ("wrong code … focuses the first") thỉnh thoảng thất bại; cũng thất bại trên bản code trước thay đổi.
 - Hai E2E thỉnh thoảng hết thời gian chờ khi chạy toàn bộ song song (xung đột hai tab của US-LIB-05, accessibility danh sách trên mobile); chạy riêng thì đạt. Chưa tìm nguyên nhân.
 - Số liệu lúc bàn giao (2026-11-12): API 138 test, Vitest 124, E2E 64.
 

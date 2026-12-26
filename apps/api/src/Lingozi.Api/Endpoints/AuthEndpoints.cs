@@ -3,7 +3,6 @@ using Lingozi.Accounts.Authentication;
 using Lingozi.Api.Authentication;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.RateLimiting;
@@ -16,6 +15,7 @@ internal static partial class AuthEndpoints
 {
     public const string RequestCodePolicy = "auth-request-code";
     public const string VerifyCodePolicy = "auth-verify-code";
+    public const string PasswordPolicy = "auth-password";
     private const string XsrfCookie = "XSRF-TOKEN";
 
     public static IServiceCollection AddAuthRateLimiting(this IServiceCollection services) =>
@@ -34,6 +34,7 @@ internal static partial class AuthEndpoints
             // BR-AUTH-013: sign-in code requests and verification attempts, per IP address per 10 minutes.
             options.AddPolicy(RequestCodePolicy, context => PerIp(context, o => o.RequestCodePerIpPer10Minutes));
             options.AddPolicy(VerifyCodePolicy, context => PerIp(context, o => o.VerifyCodePerIpPer10Minutes));
+            options.AddPolicy(PasswordPolicy, context => PerIp(context, o => o.PasswordPerIpPer10Minutes));
         });
 
     private static RateLimitPartition<string> PerIp(HttpContext context, Func<AuthOptions, int> limit)
@@ -146,17 +147,7 @@ internal static partial class AuthEndpoints
         switch (result.Outcome)
         {
             case LoginCodeVerifyOutcome.Succeeded:
-                var principal = new ClaimsPrincipal(new ClaimsIdentity(
-                [
-                    new Claim(ClaimTypes.NameIdentifier, result.UserId!.Value.ToString()),
-                    new Claim(ClaimTypes.Email, result.Email!),
-                ], CookieAuthenticationDefaults.AuthenticationScheme));
-                await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal, new AuthenticationProperties
-                {
-                    IsPersistent = true,
-                    ExpiresUtc = DateTimeOffset.UtcNow.Add(SessionCookies.Lifetime),
-                    AllowRefresh = true,
-                });
+                await SessionCookies.SignInAsync(context, result.UserId!.Value, result.Email!, result.SecurityStamp!);
                 return TypedResults.Json(new VerifyEmailCodeResponse("/"), statusCode: StatusCodes.Status200OK);
             case LoginCodeVerifyOutcome.InvalidEmail:
                 LogInvalidEmail(logger);

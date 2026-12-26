@@ -164,10 +164,10 @@ Backend gọi HTTPS `https://scandict.com/search-redirect?q=<word>`, theo redire
 
 Kiểm tra thủ công: đăng nhập, mở **Bộ từ → Thêm từ mới**, nhập một từ và rời ô; nghĩa, phiên âm và ví dụ được điền vào ô trống. Test parser và HTTP `ScandictProviderTests` dùng fixture nhỏ theo cấu trúc đã quan sát.
 
-## Đăng nhập development không cần Mailpit (2026-11-26)
+## Đăng nhập khi chạy trên máy (cập nhật 2026-12-26)
 
-Development mặc định bật `Auth:AllowAnyDevelopmentCode=true`. Nhập email, bấm **Tiếp tục**, rồi nhập bất kỳ 6 chữ số (ví dụ `999999`) để vào web. Không gửi mail, không cần mở Mailpit. API vẫn lưu user và phiên thật trong database; email không được đánh dấu đã xác minh chỉ bởi mã này. `scripts/dev.ps1` không khởi động Mailpit mặc định.
+Bấm **Đăng ký**, nhập email và mật khẩu từ 8 ký tự là vào được web. Không cần Mailpit.
 
-Cần database và `Auth__LoginCodeHmacKey` như cấu hình sẵn. Để thử lại gửi email thật: đặt `Auth__AllowAnyDevelopmentCode=false` rồi cấu hình SMTP/khởi động Mailpit. CI E2E dùng flag false để kiểm tra luồng email hiện có. Không bật flag này ở production/staging: API sẽ từ chối khởi động. Bản demo đã deploy mà chưa có SMTP dùng công tắc riêng `Auth__AllowAnyCodeForDemo` (xem [README của API](../../apps/api/README.md)).
+Development mặc định bật `Auth:AllowAnyDevelopmentCode=true`: tài khoản cũ chưa có mật khẩu có thể đặt mật khẩu bằng cách đăng ký lại đúng email đó, dữ liệu được giữ. Cờ này không ảnh hưởng tài khoản đã có mật khẩu, và API từ chối khởi động nếu bật ở production. Bản demo dùng công tắc riêng `Auth__AllowAnyCodeForDemo` (xem [README của API](../../apps/api/README.md)).
 
-Test development: `DEVELOPMENT_LOGIN_E2E=1 pnpm --filter @lingozi/e2e exec playwright test specs/auth-development.spec.ts --workers=1` với API Development và web đang chạy; không cần Mailpit. Không dùng tài khoản/dữ liệu thật ở môi trường cho nhập mã bất kỳ.
+Để thử **Quên mật khẩu**: đặt `Auth__AllowAnyDevelopmentCode=false`, khởi động Mailpit và cấu hình SMTP như `.env.example`, rồi xem mã ở `http://localhost:8025`. CI E2E chạy theo cách này.

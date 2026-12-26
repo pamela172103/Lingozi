@@ -1,7 +1,5 @@
 import { expect, test as base, type Page } from "@playwright/test";
 
-import { codeFromMailpit } from "./mailpit";
-
 /** Tests never reach outside services: fonts, dictionaries and translators are cut off. */
 export const test = base.extend({
   context: async ({ context }, use) => {
@@ -13,23 +11,33 @@ export { expect };
 
 export const newEmail = () => `study-${crypto.randomUUID()}@example.com`;
 
-/** Signs in through the real screens. The app sends signed-out visitors to them. */
+export const PASSWORD = "e2e secret 7";
+
+/** Fills in the registration form. */
+export async function register(page: Page, email: string, password = PASSWORD) {
+  // "Email" is on every sign-in page: wait for this one, or the earlier page gets the text.
+  await expect(page.getByRole("heading", { name: "Đăng ký" })).toBeVisible();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
+  await page.getByLabel("Nhập lại mật khẩu").fill(password);
+  await page.getByRole("button", { name: "Tạo tài khoản" }).click();
+}
+
+/** Fills in the sign-in form. */
+export async function logIn(page: Page, email: string, password = PASSWORD) {
+  // "Email" is on every sign-in page: wait for this one, or the earlier page gets the text.
+  await expect(page.getByRole("heading", { name: "Đăng nhập" })).toBeVisible();
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Mật khẩu", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+}
+
+/** Creates an account through the real screens. The app sends signed-out visitors to them. */
 export async function signIn(page: Page, email: string, path = "/") {
   await page.goto(path);
   await expect(page).toHaveURL(/\/auth\/login$/u);
-  await page.getByRole("button", { name: "Tiếp tục với email" }).click();
-  await page.getByLabel(/Email/u).fill(email);
-  await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
-  await expect(page).toHaveURL(/\/auth\/code\?email=/u);
-  const code =
-    new URL(page.url()).searchParams.get("mode") === "development"
-      ? "123456"
-      : await codeFromMailpit(email);
-  const cells = page
-    .getByRole("group", { name: "Mã đăng nhập 6 số" })
-    .locator("input");
-  for (let index = 0; index < 6; index++)
-    await cells.nth(index).fill(code[index]!);
+  await page.getByRole("link", { name: "Đăng ký" }).click();
+  await register(page, email);
   await expect(page.getByRole("link", { name: "Lingozi" })).toBeVisible();
 }
 

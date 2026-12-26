@@ -1,9 +1,17 @@
 import AxeBuilder from "@axe-core/playwright";
 
-import { expect, menu, newEmail, saved, signIn, test } from "./support/study";
+import {
+  expect,
+  logIn,
+  menu,
+  newEmail,
+  saved,
+  signIn,
+  test,
+} from "./support/study";
 
 // ADR 0009: the study app keeps everything in the account, not in the browser.
-test("a word and its practice are there in another browser, and gone from the first one after signing out", async ({
+test("a word and its practice are there on another device, and gone from the first one after signing out", async ({
   page,
   browser,
 }) => {
@@ -30,13 +38,12 @@ test("a word and its practice are there in another browser, and gone from the fi
     page.getByRole("button", { name: "Đánh dấu đã thuộc" }).click(),
   );
 
-  // A browser that has only the session: a second code for one email has to wait a minute.
-  const { cookies } = await page.context().storageState();
-  const other = await browser.newContext({
-    storageState: { cookies, origins: [] },
-  });
+  const other = await browser.newContext();
   await other.route(/^https:\/\//u, (route) => route.abort());
   const phone = await other.newPage();
+  await phone.goto("/");
+  await logIn(phone, email);
+  await expect(phone.getByRole("link", { name: "Lingozi" })).toBeVisible();
   await phone.goto("/#/bo");
   await expect(phone.getByRole("link", { name: /Từ của tôi/u })).toContainText(
     "100% đã thuộc",

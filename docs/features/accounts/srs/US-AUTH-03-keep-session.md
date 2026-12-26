@@ -9,6 +9,8 @@
 
 ## 1. Giới thiệu
 
+> **Cập nhật 2026-12-26:** đăng nhập bằng email và mật khẩu đã trở lại theo yêu cầu của chủ dự án ([ADR 0004](../../../decisions/0004-authentication.md)). Nội dung "không có mật khẩu" dưới đây là thiết kế v0.3, chưa viết lại.
+
 Là người dùng, tôi muốn không phải đăng nhập lại mỗi lần mở trình duyệt.
 
 **Trong phạm vi:**
@@ -45,7 +47,7 @@ Phát biểu theo dạng KHI, THÌ, NGOẠI LỆ (`rules/02`). Nội dung chính
 | Mã BR | Quy tắc | KHI | THÌ | NGOẠI LỆ |
 | --- | --- | --- | --- | --- |
 | `BR-AUTH-008` | Phiên đăng nhập | Đăng nhập thành công | Cookie `__Host-lingozi.session`: HttpOnly, Secure, SameSite=Lax; hết hạn trượt 14 ngày không hoạt động | Development dùng HTTP: không có tiền tố `__Host-` và không Secure |
-| `BR-AUTH-010` | Không có mật khẩu | — | Không có chức năng đặt hoặc đổi mật khẩu. Thay bằng mã đăng nhập (US-AUTH-02). Mục này thay cho quy tắc mật khẩu của v0.2 | — |
+| `BR-AUTH-010` | Mật khẩu | — | Từ 2026-12-26, đăng ký và đăng nhập bằng email và mật khẩu 8 đến 128 ký tự; sai 5 lần liên tiếp thì khóa 15 phút (ADR 0004, sửa đổi 2026-12-26). Mục này thay cho quy tắc "không có mật khẩu" của v0.3 | — |
 
 ### 2.3 Ma trận lỗi (ERR)
 

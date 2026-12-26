@@ -6,9 +6,9 @@ import { useState, type InputHTMLAttributes, type ReactNode, type Ref } from "re
 import type { AuthFailure } from "@/lib/auth/api";
 
 const buttonBase =
-  "flex h-12 w-full items-center justify-center rounded-control px-4 text-sm font-medium transition-colors";
-export const outlineButton = `${buttonBase} border border-border-strong bg-surface text-primary enabled:hover:bg-subtle disabled:cursor-not-allowed`;
-export const textLink = "font-medium text-accent-text underline underline-offset-2";
+  "flex h-12 w-full items-center justify-center rounded-control px-4 text-[17px] font-bold transition-[filter]";
+export const outlineButton = `${buttonBase} bg-subtle text-primary enabled:hover:brightness-95 disabled:cursor-not-allowed`;
+export const textLink = "font-bold text-accent-text underline underline-offset-[3px]";
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {
   id: string;
@@ -27,7 +27,7 @@ export function Field({ id, label, hint, error, type = "text", ...input }: Field
   return (
     <div className="mt-4">
       <div className="flex items-baseline justify-between">
-        <label htmlFor={id} className="text-sm font-semibold text-primary">
+        <label htmlFor={id} className="font-bold text-primary">
           {label}
         </label>
         {secret && (
@@ -36,7 +36,7 @@ export function Field({ id, label, hint, error, type = "text", ...input }: Field
             aria-controls={id}
             aria-pressed={shown}
             onClick={() => setShown(!shown)}
-            className="min-h-6 text-sm text-accent-text"
+            className="min-h-6 cursor-pointer text-base font-bold text-accent-text"
           >
             {t("showPassword")}
           </button>
@@ -50,17 +50,17 @@ export function Field({ id, label, hint, error, type = "text", ...input }: Field
         required
         aria-invalid={!!error}
         aria-describedby={described || undefined}
-        className={`mt-2 h-12 w-full rounded-control border bg-surface px-4 text-base text-primary outline-offset-2 ${
+        className={`mt-1 h-12 w-full rounded-[12px] border-2 bg-surface px-3.5 text-[17px] text-primary focus:border-accent-text focus:outline-0 ${
           error ? "border-danger" : "border-border"
         }`}
       />
       {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-xs text-muted">
+        <p id={`${id}-hint`} className="mt-1 text-[15px] text-muted">
           {hint}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} role="alert" className="mt-2 text-sm text-danger">
+        <p id={`${id}-error`} role="alert" className="mt-2 text-base font-semibold text-danger">
           {error}
         </p>
       )}
@@ -99,14 +99,14 @@ export function FormMessage({
   const t = useTranslations("Auth");
   if (starting) {
     return (
-      <p role="status" className="mt-4 text-sm text-secondary">
+      <p role="status" className="mt-4 text-base text-secondary">
         {t("form.starting")}
       </p>
     );
   }
   if (!failure) return null;
   return (
-    <p role="alert" className="mt-4 text-sm text-danger">
+    <p role="alert" className="mt-4 text-base font-semibold text-danger">
       {t(`error.${failure.error}`, { minutes: failure.minutes, remaining: failure.remaining })} {children}
     </p>
   );

@@ -8,6 +8,7 @@
 
 - Web: `/auth/login`, `/auth/register`, `/auth/forgot`; nút **Mật khẩu** ở "Của tôi". Gỡ màn hình nhập mã; `/auth/code` chuyển về đăng nhập.
 - API: `register`, `login`, `password`, `password/forgot`, `password/reset`, `me`.
+- Giao diện ba trang này dùng màu, phông và kiểu nút của web học theo yêu cầu tiếp theo của chủ dự án; tối hay sáng theo máy.
 - Dữ liệu học (module Study) vốn đã theo tài khoản; thêm test hai tài khoản trên cùng một máy.
 
 ## Quyết định và giả định

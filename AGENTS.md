@@ -172,7 +172,7 @@ Trước khi kết thúc mỗi phiên làm việc:
 - Thứ tự trường trên form: Từ vựng = Từ\*, Phiên âm, Loại từ, Nghĩa\*, Ví dụ, Ghi chú; Ngữ pháp = Tên cấu trúc\*, Công thức\*, Ý nghĩa, Ví dụ, Ghi chú. Không có trường "Nguồn". Mỗi form một cột.
 - Từ vựng và Ngữ pháp là hai thư viện riêng trong menu, không có bước "chọn loại".
 - Đăng nhập bằng email và mật khẩu từ 2026-12-26 (ADR 0004); không quay lại màn hình nhập mã.
-- Màn hình đăng nhập, đăng ký không theo theme; nút Google và Facebook hiện nhưng `disabled` cho tới US-AUTH-04, 05.
+- Màn hình đăng nhập, đăng ký dùng màu và phông của web học (`src/app/auth/auth.css`, chủ dự án yêu cầu 2026-12-26), không theo theme cũ; nút Google và Facebook hiện nhưng `disabled` cho tới US-AUTH-04, 05.
 - Người dùng là BA, dùng Windows và PowerShell: đưa lệnh PowerShell khi hướng dẫn chạy; trả lời bằng tiếng Việt.
 - Wireframe là SVG sinh bằng `tools/wireframes/` (xem §14), không vẽ tay và không dùng ASCII.
 

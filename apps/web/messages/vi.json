@@ -16,6 +16,9 @@
     "unknown": "Không xác định"
   },
   "Auth": {
+    "shell": {
+      "headline": "Hôm nay gặp từ nào mới?"
+    },
     "form": {
       "email": "Email",
       "password": "Mật khẩu",

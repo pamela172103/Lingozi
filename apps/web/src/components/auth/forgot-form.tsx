@@ -56,8 +56,8 @@ export function ForgotForm() {
 
   return (
     <>
-      <h1 className="text-[30px] leading-tight font-bold text-primary">{t("forgot.title")}</h1>
-      <p className="mt-2 text-base text-secondary">
+      <h1 className="text-[34px] leading-[1.15] font-extrabold text-primary">{t("forgot.title")}</h1>
+      <p className="mt-1 text-balance text-secondary">
         {sentTo ? t("forgot.sent", { email: sentTo }) : t("forgot.subtitle")}
       </p>
 
@@ -90,7 +90,7 @@ export function ForgotForm() {
           <SubmitButton busy={form.busy}>{form.busy ? t("forgot.saving") : t("forgot.save")}</SubmitButton>
           <button
             type="button"
-            className={`mt-4 text-sm ${textLink}`}
+            className={`mt-4 text-base ${textLink}`}
             onClick={() => {
               form.clear();
               setWrong(null);
@@ -119,7 +119,7 @@ export function ForgotForm() {
         </form>
       )}
 
-      <p className="mt-4 text-sm">
+      <p className="mt-4 text-base">
         <Link href="/auth/login" className={textLink}>
           {t("forgot.back")}
         </Link>

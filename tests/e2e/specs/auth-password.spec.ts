@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { codeFromMailpit } from "./support/mailpit";
 import {
   expect,
+  endSession,
   logIn,
   newEmail,
   PASSWORD,
@@ -51,7 +52,7 @@ test("wrong details are explained and an email cannot be registered twice", asyn
 }) => {
   const email = newEmail();
   await signIn(page, email);
-  await page.context().clearCookies();
+  await endSession(page);
 
   await page.goto("/auth/login");
   await logIn(page, email, "not the password");
@@ -71,7 +72,7 @@ test("a forgotten password is replaced with the emailed code", async ({
 }) => {
   const email = newEmail();
   await signIn(page, email);
-  await page.context().clearCookies();
+  await endSession(page);
 
   await page.goto("/auth/login");
   await page.getByRole("link", { name: "Quên mật khẩu?" }).click();
@@ -85,7 +86,7 @@ test("a forgotten password is replaced with the emailed code", async ({
   await page.getByRole("button", { name: "Đặt mật khẩu" }).click();
   await expect(page.getByRole("link", { name: "Lingozi" })).toBeVisible();
 
-  await page.context().clearCookies();
+  await endSession(page);
   await page.goto("/auth/login");
   await logIn(page, email);
   await expect(
@@ -114,7 +115,7 @@ test("the password is changed in the app without being signed out", async ({
   await page.reload();
   await expect(page.getByText(`Đang đăng nhập bằng ${email}`)).toBeVisible();
 
-  await page.context().clearCookies();
+  await endSession(page);
   await page.goto("/auth/login");
   await logIn(page, email, "changed secret 9");
   await expect(page.getByRole("link", { name: "Lingozi" })).toBeVisible();

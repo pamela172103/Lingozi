@@ -41,6 +41,12 @@ export async function signIn(page: Page, email: string, path = "/") {
   await expect(page.getByRole("link", { name: "Lingozi" })).toBeVisible();
 }
 
+/** Drops the session. Leaves the app first: it goes to sign-in by itself when a request finds no session. */
+export async function endSession(page: Page) {
+  await page.goto("about:blank");
+  await page.context().clearCookies();
+}
+
 /** Runs an action and waits until the server has stored what it changed. */
 export async function saved(page: Page, action: () => Promise<unknown>) {
   const response = page.waitForResponse(

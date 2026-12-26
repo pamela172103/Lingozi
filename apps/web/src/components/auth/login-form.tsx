@@ -39,8 +39,8 @@ export function LoginForm() {
 
   return (
     <>
-      <h1 className="text-[30px] leading-tight font-bold text-primary">{t("login.title")}</h1>
-      <p className="mt-2 text-base text-secondary">{t("login.subtitle")}</p>
+      <h1 className="text-[34px] leading-[1.15] font-extrabold text-primary">{t("login.title")}</h1>
+      <p className="mt-1 text-balance text-secondary">{t("login.subtitle")}</p>
 
       <form noValidate onSubmit={onSubmit} className="mt-2">
         <Field
@@ -70,19 +70,19 @@ export function LoginForm() {
         <SubmitButton busy={form.busy}>{form.busy ? t("login.sending") : t("login.submit")}</SubmitButton>
       </form>
 
-      <p className="mt-4 text-sm">
+      <p className="mt-4 text-base">
         <Link href="/auth/forgot" className={textLink}>
           {t("login.forgot")}
         </Link>
       </p>
-      <p className="mt-2 text-sm text-secondary">
+      <p className="mt-2 text-base text-secondary">
         {t("login.noAccount")}{" "}
         <Link href="/auth/register" className={textLink}>
           {t("login.register")}
         </Link>
       </p>
 
-      <p className="mt-6 text-xs text-muted">{t("login.or")}</p>
+      <p className="mt-5 text-center text-base text-muted">{t("login.or")}</p>
       <div className="mt-3 flex flex-col gap-3">
         {["Google", "Facebook"].map((provider) => (
           <button
@@ -93,7 +93,7 @@ export function LoginForm() {
             className={outlineButton}
           >
             {t("login.provider", { provider })}
-            <span id={`${noteId}-${provider}`} className="ml-2 text-xs text-muted">
+            <span id={`${noteId}-${provider}`} className="ml-2 text-[15px] font-medium text-muted">
               {t("login.comingSoon")}
             </span>
           </button>

@@ -45,8 +45,8 @@ export function RegisterForm() {
   const taken = form.failure?.error === "emailTaken";
   return (
     <>
-      <h1 className="text-[30px] leading-tight font-bold text-primary">{t("register.title")}</h1>
-      <p className="mt-2 text-base text-secondary">{t("register.subtitle")}</p>
+      <h1 className="text-[34px] leading-[1.15] font-extrabold text-primary">{t("register.title")}</h1>
+      <p className="mt-1 text-balance text-secondary">{t("register.subtitle")}</p>
 
       <form noValidate onSubmit={onSubmit} className="mt-2">
         <Field
@@ -93,7 +93,7 @@ export function RegisterForm() {
         <SubmitButton busy={form.busy}>{form.busy ? t("register.sending") : t("register.submit")}</SubmitButton>
       </form>
 
-      <p className="mt-4 text-sm text-secondary">
+      <p className="mt-4 text-base text-secondary">
         {t("register.haveAccount")}{" "}
         <Link href="/auth/login" className={textLink}>
           {t("register.login")}

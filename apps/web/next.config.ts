@@ -7,6 +7,8 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // The standalone server that Render runs leaves public/ out unless a route is said to need it.
+  outputFileTracingIncludes: { "/status": ["./public/**/*"] },
   poweredByHeader: false,
   // The browser talks to this origin, except to wake the API (components/api-waker.tsx); /api/* is proxied to ASP.NET Core (ADR 0001, ADR 0004).
   async rewrites() {

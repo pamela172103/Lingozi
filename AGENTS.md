@@ -158,6 +158,7 @@ Trước khi kết thúc mỗi phiên làm việc:
 
 - Trang chủ là web học thuần HTML/JS trong `apps/web/public/app/`; giao diện `/library` cũ đã gỡ. Các ghi chú bên dưới về form từ vựng, `lib/library`, bản nháp và route `/library/...` là của bản cũ. API thư viện vẫn dùng cho ngữ pháp.
 - Web cần API chạy với MongoDB (`Database__Provider=MongoDb`). Trong `public/app/js/`, thay đổi dữ liệu xong phải gọi `W.save()`; sửa đối tượng tại chỗ, không thay `W.S`, `W.S.cfg` hay `save` bằng đối tượng mới.
+- Render chạy web bằng máy chủ standalone, không phải `next start`. File trong `public/` chỉ có mặt nhờ `outputFileTracingIncludes` ở `next.config.ts`; đừng bỏ dòng này.
 
 ### Việc chờ chủ dự án quyết định (không tự quyết)
 

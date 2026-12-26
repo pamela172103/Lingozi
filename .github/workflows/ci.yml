@@ -127,7 +127,9 @@ jobs:
         run: |
           set -a; . ./.env; set +a
           (cd apps/api && nohup dotnet run --project src/Lingozi.Api --launch-profile http > ../../api.log 2>&1 &)
-          (cd apps/web && nohup pnpm start > ../../web.log 2>&1 &)
+          # The standalone server, as on Render. public/ must already be in the build; only static files are copied.
+          cp -r apps/web/.next/static apps/web/.next/standalone/apps/web/.next/static
+          (cd apps/web/.next/standalone/apps/web && PORT=3000 nohup node server.js > "$GITHUB_WORKSPACE/web.log" 2>&1 &)
           for i in $(seq 1 90); do
             curl -sf http://localhost:5080/health/ready > /dev/null && curl -sf http://localhost:3000/ > /dev/null && exit 0
             sleep 2

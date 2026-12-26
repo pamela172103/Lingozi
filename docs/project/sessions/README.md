@@ -69,3 +69,4 @@ Thêm liên kết nhật ký mới vào danh sách này sau mỗi phiên.
 - [2026-12-26 · 02 · Đăng ký, đăng nhập bằng mật khẩu](2026-12-26-02-password-sign-in.md).
 - [2026-12-26 · 03 · Trang quản trị](2026-12-26-03-admin-page.md).
 - [2026-12-26 · 04 · Khóa và xóa tài khoản](2026-12-26-04-block-delete-accounts.md).
+- [2026-12-26 · 05 · Nhãn "Đã khóa" hiện sai](2026-12-26-05-false-blocked-label.md).

@@ -188,6 +188,32 @@ public sealed class AdminTests(MongoApiFactory factory) : IClassFixture<MongoApi
         Assert.Equal(1, (await study.JsonAsync()).GetProperty("words").GetArrayLength());
     }
 
+    // Accounts stored before blocking existed have no BlockedAt field at all.
+    [Fact]
+    public async Task AnOlderAccountIsNotShownAsBlocked()
+    {
+        string email = TestExtensions.NewEmail(), older = TestExtensions.NewEmail();
+        using (await RegisterAsync(factory, email)) { }
+        using var app = WithAdmin(email);
+        using var admin = await RegisterAsync(app, email, "login");
+        using var learner = await RegisterAsync(app, older);
+        await app.Services.GetRequiredService<MongoStorage>().Database.GetCollection<BsonDocument>("users").UpdateOneAsync(
+            new BsonDocument("NormalizedEmail", older), new BsonDocument("$unset", new BsonDocument("BlockedAt", "")), cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.False(await IsShownBlockedAsync());
+        Assert.Equal(HttpStatusCode.OK, await SessionAsync(learner));
+
+        var id = await IdAsync(admin, older);
+        await ChangeAsync(admin, HttpMethod.Post, $"{id}/block", HttpStatusCode.NoContent);
+        Assert.True(await IsShownBlockedAsync());
+        Assert.Equal(HttpStatusCode.Unauthorized, await SessionAsync(learner));
+        await ChangeAsync(admin, HttpMethod.Post, $"{id}/unblock", HttpStatusCode.NoContent);
+        Assert.False(await IsShownBlockedAsync());
+
+        async Task<bool> IsShownBlockedAsync() =>
+            (await GetAsync(admin, "learners?search=" + older)).GetProperty("items")[0].GetProperty("isBlocked").GetBoolean();
+    }
+
     // Demo mode accepts any code for an account without a password; a block has to hold there too.
     [Fact]
     public async Task ABlockedAccountWithoutAPasswordCannotBeOpenedOrTaken()

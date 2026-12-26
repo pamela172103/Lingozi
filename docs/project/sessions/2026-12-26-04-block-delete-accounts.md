@@ -2,7 +2,7 @@
 
 - Mục tiêu: chủ dự án yêu cầu "admin cho phép xóa tài khoản người dùng hoặc khóa lại (cho phép admin mở ra)".
 - Nhánh và commit nền: `claude/peaceful-dirac-35fhcz`, từ `7e4a771` (đã gộp trang quản trị vào `main` theo yêu cầu).
-- Status: đã làm xong trên nhánh, chưa gộp vào `main`.
+- Status: đã làm xong trên nhánh, đã gộp vào `main` (`9030d33`).
 
 ## Kết quả
 

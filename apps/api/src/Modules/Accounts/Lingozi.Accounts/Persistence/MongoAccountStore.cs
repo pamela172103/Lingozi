@@ -56,8 +56,12 @@ internal sealed class MongoAccountStore(MongoStorage storage) : IAccountStore
     public Task<User?> ReadUserAsync(Guid id, CancellationToken ct) =>
         Users.Find(u => u.Id == id).FirstOrDefaultAsync(ct)!;
 
-    public Task<List<AccountSummary>> ListUsersAsync(CancellationToken ct) =>
-        Users.Find(Builders<User>.Filter.Empty).Project(u => new AccountSummary(u.Id, u.Email, u.CreatedAt, u.BlockedAt != null)).ToListAsync(ct);
+    public async Task<List<AccountSummary>> ListUsersAsync(CancellationToken ct)
+    {
+        // Compared here, not in the query: for MongoDB a field that is missing (accounts from before blocking existed) is not equal to null.
+        var users = await Users.Find(Builders<User>.Filter.Empty).Project(u => new { u.Id, u.Email, u.CreatedAt, u.BlockedAt }).ToListAsync(ct);
+        return [.. users.Select(u => new AccountSummary(u.Id, u.Email, u.CreatedAt, u.BlockedAt is not null))];
+    }
 
     public async Task SaveUserAsync(User user, CancellationToken ct)
     {

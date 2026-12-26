@@ -2,7 +2,7 @@
 
 - Cập nhật: 2026-12-26.
 - Giai đoạn: **Vòng 1 — Lưu được kiến thức của riêng mình** (2026-11-08 → 2026-11-21), đang ở bước ② Thiết kế. Vòng 0 xong phần việc. Xem [lộ trình](../product/roadmap.md) §5.
-- Phiên gần nhất: [Khóa và xóa tài khoản](sessions/2026-12-26-04-block-delete-accounts.md).
+- Phiên gần nhất: [Nhãn "Đã khóa" hiện sai](sessions/2026-12-26-05-false-blocked-label.md).
 - Đã đọc và gộp 4 commit từ `origin/work` vào `main` theo fast-forward, tới `61514e0`. Bàn giao phiên 05 được lưu cùng commit tài liệu tiếp theo; tra bằng `git log -- docs/project/`.
 
 ## Đã hoàn thành
@@ -71,6 +71,8 @@
 - Phiên 2026-12-26 · 03: trang quản trị `/admin` thống kê tài khoản người học; cần `Auth__AdminEmails` trên API ([ADR 0010](../decisions/0010-admin-page.md)). Phiên 02 đã gộp vào `main`.
 
 - Phiên 2026-12-26 · 04: quản trị viên khóa, mở khóa và xóa tài khoản ([ADR 0010](../decisions/0010-admin-page.md)). Phiên 03 đã gộp vào `main`.
+
+- Phiên 2026-12-26 · 05: sửa nhãn "Đã khóa" hiện sai với tài khoản cũ. Phiên 04 đã gộp vào `main`.
 
 ## Hiện trạng các phần
 

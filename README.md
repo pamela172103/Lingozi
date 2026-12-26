@@ -25,9 +25,9 @@ Trước mỗi phiên, đọc [trạng thái dự án](docs/project/STATUS.md) v
 | `docs/` | Nghiên cứu, yêu cầu, thiết kế và hướng dẫn kỹ thuật |
 | `content/` | Chương trình, bài học và bài tập tiếng Anh |
 | `apps/web/` | Website Next.js ([README](apps/web/README.md)) |
-| `apps/api/` | API ASP.NET Core và test với SQL Server ([README](apps/api/README.md)) |
+| `apps/api/` | API ASP.NET Core và integration test ([README](apps/api/README.md)) |
 | `tests/e2e/` | Kiểm thử E2E Playwright ([README](tests/e2e/README.md)) |
-| `compose.yaml` | SQL Server 2025 và Mailpit cho môi trường local |
+| `compose.yaml` | MongoDB và Mailpit cho môi trường local (SQL Server tùy chọn) |
 | `scripts/` | `dev.ps1` và `stop-dev.ps1`: chạy và dừng toàn bộ môi trường local trên Windows |
 | `tools/wireframes/` | Script Python sinh wireframe SVG và chèn vào SRS |
 | `tools/feature-docs/` | Script kiểm tra đồng bộ user story, SRS, test case |

@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { codeFromMailpit } from "./support/mailpit";
 
-// US-AUTH-02. Needs web, API, SQL Server and Mailpit (local/CI only, ADR 0005).
+// US-AUTH-02. Needs web, API, MongoDB and Mailpit (local/CI only, ADR 0005).
 
 function uniqueEmail() {
   return `e2e-verify-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
@@ -27,7 +27,7 @@ async function typeCode(page: Page, code: string) {
   }
 }
 
-test("AC-01: the right code from the email signs in and opens the library (TC-AUTH-006)", async ({
+test("AC-01: the right code from the email signs in and opens the home page (TC-AUTH-006)", async ({
   page,
 }) => {
   const email = uniqueEmail();
@@ -36,10 +36,9 @@ test("AC-01: the right code from the email signs in and opens the library (TC-AU
 
   await typeCode(page, code);
 
-  // /library sends people to the first library, Từ vựng (BR-LIB-017).
-  await expect(page).toHaveURL(/\/library\/vocabulary$/u);
+  await expect(page).toHaveURL((url) => url.pathname === "/");
   await expect(
-    page.getByRole("heading", { level: 1, name: "Từ vựng" }),
+    page.getByRole("heading", { level: 1, name: "Hôm nay gặp từ nào mới?" }),
   ).toBeVisible();
 });
 

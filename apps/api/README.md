@@ -6,7 +6,8 @@ ASP.NET Core Minimal APIs trên .NET 10 LTS. Backend hỗ trợ MongoDB Atlas qu
 | --- | --- |
 | `src/Lingozi.Api/` | Host: cấu hình, health check, OpenAPI (`/openapi/v1.json` ở Development), endpoint |
 | `src/Modules/Accounts/Lingozi.Accounts/` | Module Accounts, schema `accounts`: `DataProtectionKeys`, `EmailLoginCodes`, `EmailOutbox` (US-AUTH-01) |
-| `tests/Lingozi.Api.IntegrationTests/` | Integration test với SQL Server 2025 thật qua Testcontainers |
+| `src/Modules/Study/Lingozi.Study/` | Bộ từ, tiến độ, xu và cài đặt của giao diện học; chỉ chạy với MongoDB ([ADR 0009](../../docs/decisions/0009-study-app.md)) |
+| `tests/Lingozi.Api.IntegrationTests/` | Integration test với SQL Server 2025 và MongoDB 8 thật qua Testcontainers |
 
 | Endpoint | Mục đích |
 | --- | --- |
@@ -15,6 +16,9 @@ ASP.NET Core Minimal APIs trên .NET 10 LTS. Backend hỗ trợ MongoDB Atlas qu
 | `GET /api/system/status` | Trạng thái API, database, số migration chưa áp dụng (trang kiểm tra của walking skeleton) |
 | `GET /api/auth/antiforgery` | Cấp token antiforgery (cookie `XSRF-TOKEN`) |
 | `POST /api/auth/email-code/request` | Gửi mã đăng nhập 6 số tới email (US-AUTH-01) |
+| `POST /api/auth/logout` | Đăng xuất (US-AUTH-08) |
+| `GET /api/study?since=` | Toàn bộ dữ liệu học của tài khoản; 204 nếu chưa có gì mới |
+| `POST /api/study/changes` | Lưu phần thay đổi; 409 nếu máy khác đã lưu trước |
 
 - Cấu hình MongoDB gồm `Database__Provider=MongoDb`, `ConnectionStrings__MongoDb` và `Database__MongoName` (mặc định `lingozi`). SQL Server dùng `ConnectionStrings__Lingozi` và `Database__ApplyMigrationsOnStartup` (mặc định `false`, Development là `true`).
 - Đăng nhập cần `Auth__LoginCodeHmacKey` (base64, ≥ 32 byte). Cấu hình gửi mã qua `Email__SmtpHost`, `Email__SmtpPort`, `Email__SmtpUseTls`, `Email__SmtpUsername`, `Email__SmtpPassword` và `Email__FromAddress`. Khi chưa có SMTP, thư chờ trong outbox.

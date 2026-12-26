@@ -111,7 +111,7 @@ export async function verifyEmailCode(email: string, code: string): Promise<Veri
       const response = await post("/api/auth/email-code/verify", { email, code }, token);
       if (response.status === 200) {
         const data = (await response.json()) as { redirectTo?: string };
-        return { kind: "signed-in", redirectTo: data.redirectTo ?? "/library" };
+        return { kind: "signed-in", redirectTo: data.redirectTo ?? "/" };
       }
       if (response.status === 429) {
         const seconds = Number.parseInt(response.headers.get("Retry-After") ?? "", 10);

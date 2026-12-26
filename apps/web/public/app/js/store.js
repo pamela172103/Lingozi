@@ -1,0 +1,171 @@
+// Lõi dữ liệu: bộ từ, từ, ôn tập ngắt quãng, xu, chuỗi ngày, tra từ. Lưu vào tài khoản trên máy chủ (cloud.js).
+const W = {};
+{
+  const DAY = 864e5;
+  const fresh = () => ({
+    v: 1, sets: [], words: [], coins: 0, days: {}, freeze: 0, owned: ['th-sun', 'av-🙂'], theme: 'th-sun', avatar: '🙂', name: '',
+    history: [], best: {}, drafts: null, cache: {},
+    cfg: { sets: [], filter: 'todo', order: 'random', limit: 20, secs: 30, next: 4, accent: 'en-US', rate: 0.9, online: true, dark: 'auto', goal: 20, lv5: 30, srsGames: ['mean', 'word', 'typeEn', 'listen', 'listen'], quizMode: 'mean', typeDir: 'typeEn', botLevel: 'normal', meteorSpeed: 1, sky: 'rock', hero: 'knight', weapon: 'sword', field: 'any' },
+  });
+  const S = W.S = fresh(); S.games = save;
+  W.save = () => W.changed();
+  // Dữ liệu từ máy chủ, file sao lưu hay link đều qua đây, cùng giới hạn với máy chủ (StudyRules.cs)
+  const ID = /^[\w-]{1,64}$/, text = (v, n = 400) => String(v ?? '').slice(0, n), num = (v, hi = 9e15) => { v = Math.trunc(+v); return v > 0 ? Math.min(v, hi) : 0; };
+  W.tidySet = s => { const o = { id: s.id, name: text(s.name, 100).trim() || 'Bộ từ', folder: text(s.folder, 100), color: /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : COLORS[0], created: num(s.created) }; if (s.topic) o.topic = text(s.topic, 100); return o; };
+  W.tidyWord = w => ({ id: w.id, set: w.set, en: text(w.en, 80), ipa: text(w.ipa), pos: text(w.pos, 100), vi: text(w.vi), ex: text(w.ex), exVi: text(w.exVi), note: text(w.note), pic: text(w.pic), lv: num(w.lv, 5), due: num(w.due), ok: num(w.ok, 1e9), bad: num(w.bad, 1e9), created: num(w.created), last: num(w.last) });
+  // Thay nội dung nhưng giữ nguyên các đối tượng, vì lượt luyện đang chạy còn trỏ vào chúng
+  const fill = (o, d) => { for (const k in o) if (!(k in d)) delete o[k]; return Object.assign(o, d); };
+  const keep = (list, next) => { const old = new Map(list.map(x => [x.id, x])); return next.map(x => old.has(x.id) ? fill(old.get(x.id), x) : x); };
+  W.adopt = d => {
+    const f = fresh(), p = d.profile || {}; for (const k in f) if (!['sets', 'words', 'cfg', 'drafts', 'cache'].includes(k)) S[k] = k in p ? p[k] : f[k];
+    fill(S.cfg, { ...f.cfg, ...(p.cfg || {}) }); S.games = fill(save, { done: { tiles: [], bubbles: [] }, miss: {}, sound: true, ...(p.games || {}) }); S.sets = keep(S.sets, d.sets); S.words = keep(S.words, d.words);
+  };
+  // Khôi phục từ file: bỏ mã lạ, mã trùng và từ không thuộc bộ nào
+  W.replaceAll = d => {
+    const one = l => { const seen = new Set(); return l.filter(x => ID.test(x.id) && !seen.has(x.id) && seen.add(x.id)); }, sets = one(d.sets).map(W.tidySet), ids = new Set(sets.map(s => s.id)), { sets: _s, words: _w, drafts, cache, ...profile } = d;
+    W.adopt({ profile, sets, words: one(d.words).filter(w => ids.has(w.set)).map(W.tidyWord).filter(w => w.en.trim() && w.vi.trim()) }); S.drafts = null; S.cache = {}; W.save();
+  };
+  W.reset = () => { W.adopt({ profile: null, sets: [], words: [] }); S.drafts = null; S.cache = {}; W.save(); };
+
+  let idn = 0;
+  const uid = () => Date.now().toString(36) + (idn++).toString(36) + Math.random().toString(36).slice(2, 5);
+  const pad = n => String(n).padStart(2, '0');
+  W.dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const midnight = (add = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + add); return d.getTime(); };
+
+  // ---------- So chữ ----------
+  W.plain = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/[’‘`]/g, "'").replace(/[^a-z0-9' ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  W.enKey = s => String(s || '').toLowerCase().replace(/[’‘`]/g, "'").replace(/\s+/g, ' ').trim();
+  // Các cách trả lời được chấp nhận: tách theo , ; / và bỏ phần trong ngoặc
+  W.senses = s => { const o = new Set(); String(s || '').split(/[,;/]/).forEach(p => { [p, p.replace(/\([^)]*\)/g, ' ')].forEach(x => { const k = W.plain(x); if (k) o.add(k); }); }); const all = W.plain(s); if (all) o.add(all); return [...o]; };
+  W.sameVi = (typed, vi) => { const t = W.plain(typed); if (!t) return false; const strip = x => x.replace(/^(cai|con|qua|su|nguoi|chiec|bi|rat) /, ''); return W.senses(vi).some(x => x === t || strip(x) === strip(t)) || (() => { const a = W.senses(vi), b = String(typed).split(/[,;/]/).map(W.plain).filter(Boolean); return b.length > 1 && b.every(x => a.includes(x)); })(); };
+  const enForm = s => W.enKey(s).replace(/[^a-z0-9' -]/g, '').replace(/-/g, ' ').replace(/^(to|a|an|the) /, '').replace(/\s+/g, ' ').trim();
+  W.sameEn = (typed, en) => { const t = enForm(typed); return !!t && (t === enForm(en) || String(en).split('/').some(x => enForm(x) === t)); };
+  W.dist = (a, b) => { const p = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let q = p[0]; p[0] = i; for (let j = 1; j <= b.length; j++) { const t = p[j]; p[j] = Math.min(p[j] + 1, p[j - 1] + 1, q + (a[i - 1] !== b[j - 1])); q = t; } } return p[b.length]; };
+
+  // ---------- Bộ từ ----------
+  const COLORS = ['#f6b52e', '#e8385a', '#0d5c8c', '#1f9d63', '#6b3fb0', '#e9762b', '#17705c', '#c2417c'];
+  W.set = id => S.sets.find(s => s.id === id);
+  W.wordsOf = id => S.words.filter(w => w.set === id);
+  W.word = id => S.words.find(w => w.id === id);
+  W.addSet = (name, extra = {}) => { const s = { id: uid(), name: String(name).trim().slice(0, 100) || 'Bộ từ mới', folder: '', color: COLORS[S.sets.length % COLORS.length], created: Date.now(), ...extra }; S.sets.push(s); W.save(); return s; };
+  W.delSet = id => { S.sets = S.sets.filter(s => s.id !== id); S.words = S.words.filter(w => w.set !== id); S.cfg.sets = S.cfg.sets.filter(x => x !== id); W.save(); };
+  W.folders = () => [...new Set(S.sets.map(s => s.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+  const FIELDS = ['en', 'ipa', 'pos', 'vi', 'ex', 'exVi', 'note', 'pic'];
+  W.cleanWord = w => { const o = {}; FIELDS.forEach(f => { o[f] = String(w[f] ?? '').replace(/\s+/g, ' ').trim().slice(0, f === 'en' ? 80 : 400); }); if (o.ipa && !/^[/[]/.test(o.ipa)) o.ipa = '/' + o.ipa.replace(/\//g, '') + '/'; o.pos = W.pos(o.pos); return o; };
+  W.has = (setId, en) => { const k = W.enKey(en); return S.words.find(w => w.set === setId && W.enKey(w.en) === k); };
+  W.anywhere = en => { const k = W.enKey(en); return S.words.filter(w => W.enKey(w.en) === k); };
+  // Thêm nhiều từ: bỏ từ trống và từ trùng trong bộ
+  W.addWords = (setId, list) => {
+    const seen = new Set(W.wordsOf(setId).map(w => W.enKey(w.en))), added = []; let dup = 0, empty = 0;
+    list.forEach(x => { const c = W.cleanWord(x), k = W.enKey(c.en); if (!c.en || !c.vi) return empty++; if (seen.has(k)) return dup++; seen.add(k); const w = { id: uid(), set: setId, ...c, lv: 0, due: 0, ok: 0, bad: 0, created: Date.now(), last: 0 }; S.words.push(w); added.push(w); });
+    if (added.length) { const d = today(); d.add = (d.add || 0) + added.length; }
+    W.save(); return { added, dup, empty };
+  };
+  W.updateWord = (id, patch) => { const w = W.word(id); if (w) { Object.assign(w, W.cleanWord({ ...w, ...patch })); W.save(); } return w; };
+  W.delWords = ids => { const s = new Set(ids); const gone = S.words.filter(w => s.has(w.id)); S.words = S.words.filter(w => !s.has(w.id)); W.save(); return gone; };
+  W.restoreWords = ws => { S.words.push(...ws.filter(w => W.set(w.set))); W.save(); };
+  W.moveWords = (ids, to) => { const s = new Set(ids); let n = 0; S.words.forEach(w => { if (s.has(w.id) && w.set !== to && !W.has(to, w.en)) { w.set = to; n++; } }); W.save(); return n; };
+
+  const POS = { noun: ['n', 'noun', 'danh từ', 'dt'], verb: ['v', 'verb', 'vt', 'vi', 'động từ', 'đt'], adjective: ['adj', 'a', 'adjective', 'tính từ', 'tt'], adverb: ['adv', 'adverb', 'trạng từ', 'phó từ'], preposition: ['prep', 'preposition', 'giới từ'], conjunction: ['conj', 'conjunction', 'liên từ'], pronoun: ['pron', 'pronoun', 'đại từ'], phrase: ['phr', 'phrase', 'idiom', 'cụm từ', 'cụm', 'phr v', 'phrasal verb'], interjection: ['int', 'interjection', 'exclamation', 'thán từ'], determiner: ['det', 'determiner', 'number', 'numeral'] };
+  W.POS_VI = { noun: 'danh từ', verb: 'động từ', adjective: 'tính từ', adverb: 'trạng từ', preposition: 'giới từ', conjunction: 'liên từ', pronoun: 'đại từ', phrase: 'cụm từ', interjection: 'thán từ', determiner: 'từ hạn định' };
+  W.pos = s => { const k = String(s || '').toLowerCase().replace(/[().]/g, '').trim(); if (!k) return ''; for (const p in POS) if (POS[p].includes(k)) return p; return ''; };
+
+  // ---------- Ôn tập ngắt quãng ----------
+  W.steps = () => [0, 1, 3, 7, 14, S.cfg.lv5];
+  W.learned = w => w.lv >= 3;
+  W.seen = w => w.ok + w.bad > 0 || w.lv > 0;
+  W.isDue = w => W.seen(w) && w.due <= Date.now();
+  W.setLevel = (w, lv) => { w.lv = lv; const d = W.steps()[lv]; w.due = lv === 5 && !d ? Infinity : midnight(d); if (w.due === Infinity) w.due = 9e15; };
+  W.dueWords = () => S.words.filter(W.isDue).sort((a, b) => a.due - b.due);
+  W.newWords = () => S.words.filter(w => !W.seen(w));
+  const today = () => S.days[W.dayKey()] = S.days[W.dayKey()] || { n: 0, ok: 0, s: 0, c: 0 };
+  // Đúng: chỉ lên cấp khi từ mới hoặc đã đến hạn. Sai: xuống 1 cấp, ôn lại ngay.
+  W.grade = (w, ok) => {
+    const d = today(); d.n++; if (ok) d.ok++;
+    if (!w || !W.word(w.id)) return;
+    const wasDue = w.due <= Date.now(); w.last = Date.now();
+    if (ok) { w.ok++; if (wasDue) W.setLevel(w, Math.min(5, w.lv + 1)); } else { w.bad++; w.lv = Math.max(0, w.lv - 1); w.due = Date.now(); }
+  };
+  // ---------- Xu ----------
+  const CAP = 400;
+  W.coinFor = (hints, streak) => [10, 8, 6, 3][Math.min(3, hints)] + (streak >= 10 ? 8 : streak >= 5 ? 5 : streak >= 3 ? 2 : 0);
+  W.earn = n => { const d = today(), k = Math.max(0, Math.min(n, CAP - d.c)); d.c += k; S.coins += k; return k; };
+  W.capped = () => today().c >= CAP;
+  W.closeSession = r => { const d = today(); d.s++; S.history.unshift({ t: Date.now(), ...r }); S.history.length = Math.min(S.history.length, 200); W.save(); };
+  // ---------- Chuỗi ngày ----------
+  const live = k => S.days[k] && (S.days[k].s > 0 || S.days[k].f);
+  W.streak = () => { const d = new Date(); let n = 0; if (!live(W.dayKey(d))) d.setDate(d.getDate() - 1); while (live(W.dayKey(d))) { if (S.days[W.dayKey(d)].s > 0) n++; d.setDate(d.getDate() - 1); } return n; };
+  W.studiedToday = () => !!(S.days[W.dayKey()] && S.days[W.dayKey()].s);
+  // Nghỉ một ngày mà có đồ đóng băng thì tự dùng
+  W.useFreeze = () => {
+    const d = new Date(), gap = []; d.setDate(d.getDate() - 1);
+    while (!live(W.dayKey(d)) && gap.length <= S.freeze) { gap.push(W.dayKey(d)); d.setDate(d.getDate() - 1); }
+    if (!gap.length || gap.length > S.freeze || !live(W.dayKey(d))) return 0;
+    gap.forEach(k => { S.days[k] = { n: 0, ok: 0, s: 0, c: 0, ...S.days[k], f: 1 }; }); S.freeze -= gap.length; W.save(); return gap.length;
+  };
+  W.today = () => S.days[W.dayKey()] || { n: 0, ok: 0, s: 0, c: 0, add: 0 };
+
+  // ---------- Từ điển trong máy ----------
+  const dict = new Map();
+  TOPICS.forEach(t => t.words.forEach(w => { const k = W.enKey(w.en); if (!dict.has(k)) dict.set(k, w); }));
+  if (typeof CATS !== 'undefined') Object.values(CATS).forEach(c => { if (/^(A1|A2)$/.test(c.cefr) && !['in', 'on', 'at', 'past'].includes(c.id)) c.words.forEach(w => { const k = W.enKey(w.en); if (!dict.has(k)) dict.set(k, { en: w.en, vi: w.vi, ipa: '', pos: '', ex: '', exVi: '', pic: '' }); }); });
+  if (typeof QUIZ_WORDS !== 'undefined') Object.values(QUIZ_WORDS).forEach(l => l.forEach(w => { const k = W.enKey(w.en), o = dict.get(k); if (o) { if (!o.pic) o.pic = w.pic; } else dict.set(k, { en: w.en, vi: w.vi, ipa: '', pos: '', ex: '', exVi: '', pic: w.pic }); }));
+  W.dict = dict; const keys = [...dict.keys()].sort();
+  W.suggest = (q, n = 6) => { const k = W.enKey(q); if (!k) return []; return keys.filter(x => x.startsWith(k)).slice(0, n).map(x => dict.get(x)); };
+  // Đưa dạng chia về từ gốc nếu từ gốc có trong từ điển trong máy
+  const IRR = { went: 'go', gone: 'go', ate: 'eat', eaten: 'eat', saw: 'see', seen: 'see', bought: 'buy', wrote: 'write', written: 'write', slept: 'sleep', drank: 'drink', ran: 'run', left: 'leave', sold: 'sell', sent: 'send', spent: 'spend', lent: 'lend', grew: 'grow', grown: 'grow', spoke: 'speak', spoken: 'speak', wore: 'wear', children: 'child', feet: 'foot', teeth: 'tooth', mice: 'mouse', leaves: 'leaf', wives: 'wife', learnt: 'learn' };
+  W.base = s => {
+    const k = W.enKey(s); if (dict.has(k)) return k; if (IRR[k]) return IRR[k];
+    const c = [k.replace(/'s$/, ''), k.replace(/ies$/, 'y'), k.replace(/s$/, ''), k.replace(/es$/, ''), k.replace(/ied$/, 'y'), k.replace(/ed$/, ''), k.replace(/d$/, ''), k.replace(/ing$/, ''), k.replace(/ing$/, 'e'), k.replace(/(.)\1(ed|ing)$/, '$1'), k.replace(/ly$/, '')];
+    return c.find(x => x !== k && x.length > 2 && dict.has(x)) || k.replace(/'s$/, '');
+  };
+
+  // ---------- Tra trên mạng (tắt được trong Cài đặt) ----------
+  const get = async url => { const c = new AbortController(), t = setTimeout(() => c.abort(), 8000); try { const r = await fetch(url, { signal: c.signal, referrerPolicy: 'no-referrer' }); if (r.status === 404) return null; if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); } };
+  // Trả về bản dịch và vài nghĩa khác của cùng từ đó
+  const ask = async (text, from = 'en', to = 'vi') => {
+    const d = await get(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text.slice(0, 450))}&langpair=${from}%7C${to}`);
+    if (!d || +d.responseStatus !== 200 || d.quotaFinished) throw new Error('quota');
+    const box = document.createElement('textarea'), clean = s => { box.innerHTML = s || ''; const v = box.value.trim(); return W.enKey(v) === W.enKey(text) ? '' : v; };
+    const seen = new Set(), alts = []; (d.matches || []).filter(m => W.plain(m.segment) === W.plain(text)).forEach(m => clean(m.translation).toLowerCase().split(/[;,]/).forEach(p => { const v = p.replace(/[.。]$/, '').trim(), k = W.enKey(v); if (/\p{L}{2}/u.test(v) && v.length <= 30 && !seen.has(k)) { seen.add(k); alts.push(v); } }));
+    return { v: clean(d.responseData.translatedText), alts: alts.slice(0, 6) };
+  };
+  W.translate = async (...a) => (await ask(...a)).v;
+  // Từ điển của Lingozi (Langle, Scandict): nghĩa ngắn, loại từ, phiên âm, câu ví dụ có dịch
+  const POS_OLD = { 'Danh từ': 'noun', 'Động từ': 'verb', 'Tính từ': 'adjective', 'Trạng từ': 'adverb', 'Giới từ': 'preposition', 'Liên từ': 'conjunction', 'Thán từ': 'interjection', 'Cụm từ': 'phrase' };
+  const lingozi = async k => {
+    const d = await get('/api/library/suggestions?' + new URLSearchParams({ kind: 'word', term: k })), l = ((d && d.meanings) || []).filter(m => m.source !== 'own'), e = ((d && d.examples) || []).find(x => x.translation && x.text.length < 160);
+    return l.length ? { vi: l[0].text, pos: POS_OLD[l[0].partOfSpeech] || '', alts: [...new Set(l.map(m => m.text))].slice(0, 6), ipa: (d.ipa && d.ipa.value) || '', ex: e ? e.text : '', exVi: e ? e.translation : '' } : null;
+  };
+  // Trả về {en, ipa, pos, vi, ex, exVi, pic, from, fail}. Lấy trong máy trước, thiếu mới hỏi mạng.
+  W.lookup = async (en, wantEx = true) => {
+    const k = W.enKey(en); if (!k) return null;
+    const loc = dict.get(k), out = { en: String(en).trim(), ipa: '', pos: '', vi: '', ex: '', exVi: '', pic: '', ...(loc || {}), from: loc ? 'local' : '' }; out.en = String(en).trim();
+    if (loc && loc.ipa && loc.ex) return out; out.from = '';
+    if (S.cache[k]) { const c = S.cache[k]; for (const f in c) if (!out[f]) out[f] = c[f]; out.from = 'net'; return out; }
+    if (!S.cfg.online || !navigator.onLine) { out.fail = 'off'; return out; }
+    // Hỏi từ điển của Lingozi trước; chỉ khi ở đó không có nghĩa mới nhờ MyMemory dịch máy
+    const own = lingozi(k).catch(() => null), jobs = await Promise.allSettled([get('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(k)), own.then(o => out.vi || o ? null : ask(k))]), L = await own;
+    if (L) { if (!out.vi) { out.vi = L.vi; out.pos = out.pos || L.pos; out.alts = L.alts; } if (!out.ex && wantEx && L.ex) { out.ex = L.ex; out.exVi = L.exVi; } if (jobs[0].status === 'rejected' && !out.ipa) out.ipa = W.cleanWord({ ipa: L.ipa }).ipa; }
+    const d = jobs[0].status === 'fulfilled' && Array.isArray(jobs[0].value) ? jobs[0].value : null;
+    if (d) {
+      const ph = d.flatMap(e => e.phonetics || []), us = ph.find(p => p.text && /-us\./.test(p.audio || '')) || ph.find(p => p.text);
+      if (!out.ipa) out.ipa = ((us && us.text) || (d[0] && d[0].phonetic) || '').replace(/ɹ/g, 'r');
+      // Loại từ hay dùng nhất: nhiều nghĩa và nhiều câu ví dụ nhất
+      const by = {}; d.flatMap(e => e.meanings || []).forEach(m => { const x = by[m.partOfSpeech] = by[m.partOfSpeech] || { partOfSpeech: m.partOfSpeech, n: 0, definitions: [] }; x.definitions.push(...m.definitions); x.n += m.definitions.reduce((a, y) => a + (y.example ? 3 : 1), 0); });
+      const ms = Object.values(by).sort((a, b) => b.n - a.n);
+      if (!out.pos) out.pos = W.pos(ms[0] && ms[0].partOfSpeech);
+      const word = new RegExp('\\b' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\w*\\b', 'i');
+      if (!out.ex && wantEx) out.ex = (ms.flatMap(m => m.definitions.map(x => x.example)).filter(x => x && x.length > 14 && x.length < 100 && !/;/.test(x) && word.test(x))[0]) || '';
+    }
+    if (jobs[1].status === 'rejected') out.fail = 'net'; else if (jobs[1].value) { out.vi = jobs[1].value.v.replace(/[.。]$/, '').toLowerCase(); out.alts = jobs[1].value.alts; }
+    if (jobs[0].status === 'rejected' && !L) out.fail = 'net';
+    if (L && !out.ipa) out.ipa = W.cleanWord({ ipa: L.ipa }).ipa;
+    if (out.ex && !out.exVi) { try { out.exVi = await W.translate(out.ex); } catch (e) { /* câu dịch có thể tự gõ */ } }
+    if (!d && !out.vi && !out.fail) out.fail = 'none';
+    if (!out.from && (out.vi || out.ipa)) out.from = 'net';
+    if (!out.fail && out.vi) { S.cache[k] = { ipa: out.ipa, pos: out.pos, vi: out.vi, ex: out.ex, exVi: out.exVi, alts: out.alts }; const ks = Object.keys(S.cache); if (ks.length > 400) ks.slice(0, 100).forEach(x => delete S.cache[x]); W.save(); }
+    return out;
+  };
+}

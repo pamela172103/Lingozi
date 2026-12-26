@@ -56,7 +56,7 @@ jobs:
       - run: pnpm --filter @lingozi/e2e typecheck
 
   api:
-    name: API (build, migrations, integration tests on SQL Server)
+    name: API (build, migrations, integration tests)
     runs-on: ubuntu-24.04
     defaults:
       run:
@@ -83,11 +83,11 @@ jobs:
           dotnet ef migrations has-pending-model-changes --no-build
           --project src/Modules/Practice/Lingozi.Practice --startup-project src/Modules/Practice/Lingozi.Practice
           --context PracticeDbContext
-      - name: Integration tests (Testcontainers SQL Server 2025)
+      - name: Integration tests (Testcontainers SQL Server 2025 and MongoDB 8)
         run: dotnet test --no-build
 
   e2e:
-    name: E2E (web → API → SQL Server)
+    name: E2E (web → API → MongoDB)
     needs: [web, api]
     runs-on: ubuntu-24.04
     steps:
@@ -102,11 +102,10 @@ jobs:
           global-json-file: apps/api/global.json
       - name: Create throwaway local .env
         run: |
-          PW="Ci-$(openssl rand -hex 12)-A1!"
-          echo "::add-mask::$PW"
           {
-            echo "MSSQL_SA_PASSWORD=$PW"
-            echo "ConnectionStrings__Lingozi=\"Server=localhost,1433;Database=Lingozi;User Id=sa;Password=$PW;TrustServerCertificate=true;Encrypt=true\""
+            echo "Database__Provider=MongoDb"
+            echo "Database__MongoName=lingozi"
+            echo "ConnectionStrings__MongoDb=\"mongodb://localhost:27017/?directConnection=true\""
             echo "ASPNETCORE_ENVIRONMENT=Development"
             echo "Pronunciation__Provider=none"
             echo "Auth__AllowAnyDevelopmentCode=false"
@@ -119,7 +118,7 @@ jobs:
             echo "Email__SmtpUseTls=false"
             echo "Email__PollIntervalSeconds=1"
           } > .env
-      - run: docker compose up -d --wait sqlserver mailpit
+      - run: docker compose up -d --wait mongodb mailpit
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @lingozi/web build
         env:
@@ -138,6 +137,8 @@ jobs:
       - run: pnpm --filter @lingozi/e2e test
         env:
           CI: "true"
+          MONGO_TEST_API_URL: http://localhost:5080
+          MAILPIT_URL: http://localhost:8025
       - if: failure()
         uses: actions/upload-artifact@v5
         with:

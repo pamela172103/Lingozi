@@ -78,7 +78,21 @@ internal static partial class AuthEndpoints
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
+        // US-AUTH-08. Works without a session too (AC-03).
+        group.MapPost("/logout", (Delegate)LogoutAsync)
+            .AddEndpointFilter<ValidateAntiforgeryFilter>()
+            .WithName("Logout")
+            .WithSummary("Đăng xuất: xóa cookie phiên (US-AUTH-08)")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest);
         return routes;
+    }
+
+    private static async Task<IResult> LogoutAsync(HttpContext context)
+    {
+        await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        return TypedResults.NoContent();
     }
 
     internal static NoContent GetAntiforgery(HttpContext context, IAntiforgery antiforgery)
@@ -143,7 +157,7 @@ internal static partial class AuthEndpoints
                     ExpiresUtc = DateTimeOffset.UtcNow.Add(SessionCookies.Lifetime),
                     AllowRefresh = true,
                 });
-                return TypedResults.Json(new VerifyEmailCodeResponse("/library"), statusCode: StatusCodes.Status200OK);
+                return TypedResults.Json(new VerifyEmailCodeResponse("/"), statusCode: StatusCodes.Status200OK);
             case LoginCodeVerifyOutcome.InvalidEmail:
                 LogInvalidEmail(logger);
                 return AuthProblems.InvalidEmail();
@@ -170,7 +184,7 @@ public sealed record RequestEmailCodeRequest(string? Email);
 /// <param name="Code">The 6-digit code.</param>
 public sealed record VerifyEmailCodeRequest(string? Email, string? Code);
 
-/// <param name="RedirectTo">Where the web app goes next (the library, FEAT-02).</param>
+/// <param name="RedirectTo">Where the web app goes next (the study app).</param>
 public sealed record VerifyEmailCodeResponse(string RedirectTo);
 
 /// <param name="Status"><c>check-email</c> for email verification; <c>development-code</c> for explicit local development.</param>

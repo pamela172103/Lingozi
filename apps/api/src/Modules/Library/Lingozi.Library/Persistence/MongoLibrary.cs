@@ -7,7 +7,7 @@ using MongoDB.Driver;
 
 namespace Lingozi.Library.Persistence;
 
-internal sealed class MongoLibrary(MongoStorage storage, TimeProvider clock) : IKnowledgeItems, IWordCollections
+internal sealed class MongoLibrary(MongoStorage storage, TimeProvider clock) : IKnowledgeItems, IWordCollections, IWordExport
 {
     private const int CollectionPageSize = 20;
     private static readonly Collation Alphabetical = new("en", strength: CollationStrength.Secondary);
@@ -279,6 +279,15 @@ internal sealed class MongoLibrary(MongoStorage storage, TimeProvider clock) : I
             return new PracticeWord(i.Id, i.Term, i.Meaning!, i.PartOfSpeech,
                 example is null ? null : new PracticeExample(example.Text, example.Translation));
         }).ToList();
+    }
+
+    public async Task<WordExport> ExportWordsAsync(Guid userId, CancellationToken ct)
+    {
+        var collections = await Collections.Find(c => c.UserId == userId).SortBy(c => c.CreatedAt).ToListAsync(ct);
+        var words = await Items.Find(Words(userId, null)).ToListAsync(ct);
+        return new([.. collections.Select(c => new ExportedWordGroup(c.Id, c.Name, c.CreatedAt))],
+            [.. words.Select(w => new ExportedWord(w.Id, w.Term, w.Meaning, w.Ipa, w.PartOfSpeech, w.Note,
+                [.. w.Examples.OrderBy(e => e.SortOrder).Select(e => new ExampleView(e.Text, e.Translation))], w.CollectionIds, w.CreatedAt))]);
     }
 
     private static Dictionary<string, string> Error(string field, string reason) => new() { [field] = reason };

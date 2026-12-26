@@ -29,7 +29,7 @@ public sealed class VerifyEmailCodeTests(SqlServerApiFactory factory)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.Contains("\"redirectTo\":\"/library\"", body, StringComparison.Ordinal);
+        Assert.Contains("\"redirectTo\":\"/\"", body, StringComparison.Ordinal);
         var cookie = response.Headers.GetValues("Set-Cookie").Single(c => c.StartsWith("__Host-lingozi.session=", StringComparison.Ordinal));
         Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", cookie, StringComparison.OrdinalIgnoreCase);

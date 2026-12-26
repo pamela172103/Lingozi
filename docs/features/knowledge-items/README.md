@@ -1,5 +1,7 @@
 # FEAT-02 — Mục kiến thức
 
+> **Từ 2026-12-26, giao diện cũ của phần này đã được thay** bằng web học trong `apps/web/public/app/` ([ADR 0009](../../decisions/0009-study-app.md)). Từ vựng nằm ở **Bộ từ**; ngữ pháp ở `#/nguphap`, vẫn dùng API của tính năng này. Wireframe và route `/library/...` bên dưới mô tả bản cũ.
+
 - Module: `LIB` (backend: module `Library`, schema `library`).
 - Vòng: 1 (2026-11-08 → 2026-11-21). Phụ thuộc FEAT-01 (phiên đăng nhập, `UserId`).
 - Trạng thái: **Thiết kế v0.5 (2026-11-11) — chờ chủ dự án duyệt để đạt DoR**. Code: **US-LIB-01 đã làm**, **US-LIB-02 đạt AC-01 đến AC-06**, **US-LIB-03 đạt AC-01 đến AC-04** ([phiên 27](../../project/sessions/2026-11-11-27-code-us-lib-03.md)); **US-LIB-05 đạt AC-01, 02, 04 và AC-03 một phần** ([phiên 28](../../project/sessions/2026-11-11-28-code-us-lib-05.md)); **US-LIB-06 đạt AC-01 đến AC-03** ([phiên 29](../../project/sessions/2026-11-11-29-code-us-lib-06.md)); **US-LIB-08 integration ready** (nguồn ngoài tắt mặc định, ADR 0007 chưa Accepted, chưa ghi là hoạt động); **US-LIB-09 đạt AC-01 đến AC-05** ([phiên 30](../../project/sessions/2026-11-11-30-suggestions-us-lib-08-09.md)) (module `Library`, form hai thư viện, chi tiết và danh sách tối thiểu; xem [phiên 25](../../project/sessions/2026-11-11-25-code-us-lib-01.md)); [phiên 26](../../project/sessions/2026-11-11-26-code-us-lib-02.md); các story còn lại chưa code.

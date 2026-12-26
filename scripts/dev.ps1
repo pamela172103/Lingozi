@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-  Starts the whole local stack in one window: SQL Server (Docker), the API and the web app.
+  Starts the whole local stack in one window: MongoDB (Docker), the API and the web app.
 .DESCRIPTION
-  Local development only (ADR 0002, ADR 0005). Reads .env from the repository root, starts SQL Server (Mailpit is optional when real email codes are enabled) (Docker or native),
+  Local development only (ADR 0005, ADR 0008). Reads .env from the repository root, starts MongoDB unless .env points to Atlas (Mailpit is optional when real email codes are enabled),
   starts the API and the web app in the background (logs in logs\), waits until both answer, then prints the links.
   Stop everything with scripts\stop-dev.ps1.
 .EXAMPLE
@@ -20,8 +20,8 @@ Get-Content '.env' | ForEach-Object {
   }
 }
 
-# 2. Database (SQL Server on 1433) and mail capture (Mailpit on 8025).
-#    Each one may already run on this PC (installed SQL Server, or mailpit.exe). Docker is used only when it is needed and available.
+# 2. Database (MongoDB on 27017) and mail capture (Mailpit on 8025).
+#    Each one may already run on this PC. Docker is used only when it is needed and available.
 function Test-Port([int]$port) {
   $client = New-Object System.Net.Sockets.TcpClient
   try {
@@ -34,14 +34,15 @@ function Test-Port([int]$port) {
 $hasDocker = [bool](Get-Command docker -ErrorAction SilentlyContinue)
 $startedContainers = @()
 
-if (-not (Test-Port 1433)) {
+if ($env:Database__Provider -ne 'MongoDb') {
+  Write-Host 'Canh bao: .env chua dung MongoDB nen web se khong tai duoc du lieu. Sua phan Database__ va ConnectionStrings__MongoDb theo .env.example.' -ForegroundColor Yellow
+} elseif ($env:ConnectionStrings__MongoDb -match 'localhost|127\.0\.0\.1' -and -not (Test-Port 27017)) {
   if ($hasDocker) {
-    docker compose up -d --wait sqlserver 2>$null
-    if ($LASTEXITCODE -eq 0) { $startedContainers += 'sqlserver' }
+    docker compose up -d --wait mongodb
+    if ($LASTEXITCODE -eq 0) { $startedContainers += 'mongodb' }
   }
-  if (-not (Test-Port 1433)) {
-    # Not an error by itself: SQL Server may use another port or instance name. The API log shows the real connection error.
-    Write-Host 'Canh bao: khong thay SQL Server o localhost:1433 (co the dung cong hoac ten instance khac). Neu API loi ket noi, xem logs\api.err.log.' -ForegroundColor Yellow
+  if (-not (Test-Port 27017)) {
+    Write-Host 'Canh bao: khong thay MongoDB o localhost:27017. Cai Docker Desktop, hoac dien dia chi MongoDB Atlas vao .env.' -ForegroundColor Yellow
   }
 }
 
@@ -96,4 +97,4 @@ if ($env:Auth__AllowAnyDevelopmentCode -ne "false") {
 }
 Write-Host ''
 Write-Host '  Dung toan bo: powershell -ExecutionPolicy Bypass -File scripts\stop-dev.ps1'
-if ($webOk) { Start-Process 'http://localhost:3000/library' }
+if ($webOk) { Start-Process 'http://localhost:3000/' }

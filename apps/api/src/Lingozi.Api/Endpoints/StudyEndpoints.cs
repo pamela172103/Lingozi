@@ -1,0 +1,55 @@
+using System.Security.Claims;
+using Lingozi.Study;
+
+namespace Lingozi.Api.Endpoints;
+
+/// <summary>Loads and saves the word sets and progress of the signed-in account (ADR 0009).</summary>
+internal static class StudyEndpoints
+{
+    private const long MaxBody = 16 * 1024 * 1024;
+
+    public static IEndpointRouteBuilder MapStudyEndpoints(this IEndpointRouteBuilder routes)
+    {
+        var group = routes.MapGroup("/api/study").RequireAuthorization();
+        group.AddEndpointFilter(async (context, next) =>
+        {
+            context.HttpContext.Response.Headers.CacheControl = "no-store";
+            return await next(context);
+        });
+        group.MapGet("/", LoadAsync).WithName("LoadStudy").Produces<StudySnapshot>().Produces(StatusCodes.Status204NoContent);
+        group.MapPost("/changes", SaveAsync).AddEndpointFilter<ValidateAntiforgeryFilter>()
+            .WithMetadata(new Microsoft.AspNetCore.Mvc.RequestSizeLimitAttribute(MaxBody))
+            .WithName("SaveStudy").Produces<SavedStudy>()
+            .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        return routes;
+    }
+
+    private static async Task<IResult> LoadAsync(long? since, StudyStore store, HttpContext context, CancellationToken ct)
+    {
+        var data = await store.LoadAsync(UserId(context), context.User.FindFirstValue(ClaimTypes.Email), since, ct);
+        return data is null ? TypedResults.NoContent() : TypedResults.Ok(data);
+    }
+
+    private static async Task<IResult> SaveAsync(StudyChanges body, StudyStore store, HttpContext context, CancellationToken ct)
+    {
+        var userId = UserId(context);
+        if (body.Account != userId) return Problem(StatusCodes.Status403Forbidden, "ERR-STUDY-403-01");
+
+        var result = await store.SaveAsync(userId, body, ct);
+        return result.Outcome switch
+        {
+            StudyWriteOutcome.Saved => TypedResults.Ok(new SavedStudy(result.Version)),
+            StudyWriteOutcome.Stale => Problem(StatusCodes.Status409Conflict, "ERR-STUDY-409-01"),
+            StudyWriteOutcome.LimitReached => Problem(StatusCodes.Status422UnprocessableEntity, "ERR-STUDY-422-01"),
+            _ => Problem(StatusCodes.Status400BadRequest, "ERR-STUDY-400-01"),
+        };
+    }
+
+    private static Guid UserId(HttpContext context) => Guid.Parse(context.User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+    private static Microsoft.AspNetCore.Http.HttpResults.ProblemHttpResult Problem(int status, string code) =>
+        TypedResults.Problem(statusCode: status, extensions: new Dictionary<string, object?> { ["code"] = code });
+
+    internal sealed record SavedStudy(long Version);
+}

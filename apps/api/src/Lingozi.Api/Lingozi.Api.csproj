@@ -14,6 +14,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../Modules/Practice/Lingozi.Practice/Lingozi.Practice.csproj" />
+    <ProjectReference Include="../Modules/Study/Lingozi.Study/Lingozi.Study.csproj" />
     <InternalsVisibleTo Include="Lingozi.Api.IntegrationTests" />
   </ItemGroup>
 </Project>

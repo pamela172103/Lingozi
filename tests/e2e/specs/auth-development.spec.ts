@@ -13,9 +13,9 @@ test("signs in with any six digits without Mailpit, then keeps the authenticated
   for (let index = 0; index < 5; index++) await cells.nth(index).fill("9");
   await expect(page.getByRole("button", { name: "Xác nhận", exact: true })).toBeDisabled();
   await cells.nth(5).fill("9");
-  await expect(page).toHaveURL(/\/library\/vocabulary$/u);
+  await expect(page).toHaveURL((url) => url.pathname === "/");
   await page.reload();
-  await expect(page.getByRole("heading", { name: /^Từ vựng/u })).toBeVisible();
-  expect((await page.request.get("/api/library/items?kind=word")).status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "Hôm nay gặp từ nào mới?" })).toBeVisible();
+  expect((await page.request.get("/api/study")).status()).toBe(200);
   expect((await page.context().cookies()).some((cookie) => cookie.name === "__Host-lingozi.session" && cookie.httpOnly)).toBeTruthy();
 });

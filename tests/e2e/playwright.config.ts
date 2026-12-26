@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Expects web (BASE_URL, default http://localhost:3000), API and SQL Server to be running (see docs/guides/local-development.md).
+// Expects web (BASE_URL, default http://localhost:3000), API and MongoDB to be running (see docs/guides/local-development.md).
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE lets environments with a preinstalled Chromium skip `playwright install`.
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 

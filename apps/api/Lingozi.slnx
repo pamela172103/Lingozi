@@ -13,6 +13,9 @@
   <Folder Name="/src/Modules/Practice/">
     <Project Path="src/Modules/Practice/Lingozi.Practice/Lingozi.Practice.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Study/">
+    <Project Path="src/Modules/Study/Lingozi.Study/Lingozi.Study.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Lingozi.Api.IntegrationTests/Lingozi.Api.IntegrationTests.csproj" />
   </Folder>

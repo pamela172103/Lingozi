@@ -2,7 +2,7 @@
 .SYNOPSIS
   Stops the API and the web app started by scripts\dev.ps1, and the Docker containers.
 .PARAMETER KeepContainers
-  Leave SQL Server and Mailpit running (used by dev.ps1 when it restarts).
+  Leave MongoDB and Mailpit running (used by dev.ps1 when it restarts).
 #>
 param([switch]$KeepContainers)
 $ErrorActionPreference = 'Continue'

@@ -45,6 +45,20 @@ internal sealed class SignedInClient : IDisposable
         return me;
     }
 
+    /// <summary>Signs in to an API that accepts any code (<see cref="MongoApiFactory"/>).</summary>
+    public static async Task<SignedInClient> CreateWithAnyCodeAsync(WebApplicationFactory<Program> factory, string? email = null)
+    {
+        email ??= TestExtensions.NewEmail();
+        var me = await AnonymousAsync(factory);
+        using (var request = await me.SendAsync(HttpMethod.Post, "/api/auth/email-code/request", new { email })) { }
+        using (var verify = await me.SendAsync(HttpMethod.Post, "/api/auth/email-code/verify", new { email, code = "123456" }))
+            Assert.Equal(HttpStatusCode.OK, verify.StatusCode);
+        using (var refreshed = await me.SendAsync(HttpMethod.Get, "/api/auth/antiforgery", null, withToken: false)) { }
+        using var study = await me.SendAsync(HttpMethod.Get, "/api/study", null);
+        me.UserId = (await study.JsonAsync()).GetProperty("account").GetGuid();
+        return me;
+    }
+
     /// <summary>A browser that never signed in (it only holds the antiforgery cookies).</summary>
     public static async Task<SignedInClient> AnonymousAsync(WebApplicationFactory<Program> factory)
     {

@@ -1,8 +1,8 @@
 # Trạng thái dự án Lingozi
 
-- Cập nhật: 2026-12-25.
+- Cập nhật: 2026-12-26.
 - Giai đoạn: **Vòng 1 — Lưu được kiến thức của riêng mình** (2026-11-08 → 2026-11-21), đang ở bước ② Thiết kế. Vòng 0 xong phần việc. Xem [lộ trình](../product/roadmap.md) §5.
-- Phiên gần nhất: [Trang thư viện chờ API khởi động](sessions/2026-12-25-07-api-starting-retry.md).
+- Phiên gần nhất: [Giao diện học mới trên MongoDB](sessions/2026-12-26-01-study-app.md).
 - Đã đọc và gộp 4 commit từ `origin/work` vào `main` theo fast-forward, tới `61514e0`. Bàn giao phiên 05 được lưu cùng commit tài liệu tiếp theo; tra bằng `git log -- docs/project/`.
 
 ## Đã hoàn thành
@@ -64,14 +64,16 @@
 - Phiên 2026-12-25 · 06: gợi ý nghĩa ngắn từ dữ liệu Langle đi kèm API; Scandict giữ phiên âm và ví dụ.
 - Phiên 2026-12-25 · 07: trang thư viện tự thử lại khi API đang khởi động; trình duyệt đánh thức API ngủ trên Render khi mở trang.
 
+- Phiên 2026-12-26 · 01: web học của chủ dự án thay giao diện Lingozi; bộ từ và tiến độ lưu vào MongoDB (module Study), thêm phần Ngữ pháp và Đăng xuất. Xem [ADR 0009](../decisions/0009-study-app.md).
+
 ## Hiện trạng các phần
 
 | Phần | Trạng thái thực tế |
 | --- | --- |
 | Tài liệu sản phẩm | Có tổng quan đã duyệt (`docs/product/overview.md`); có brainstorm/discovery tái lập; PRD và MVP ở trạng thái Draft chờ duyệt; discovery chưa có bằng chứng người dùng |
 | Nội dung học | Có cấu trúc; chưa có giáo trình, bài học hoặc bài tập |
-| Website | Khung Next.js 16.4.5, TS 6.0.3 strict, Tailwind 4, next-intl; trang "Trạng thái hệ thống"; `/auth/login` và `/auth/code` (US-AUTH-01, theo ảnh Figma), gọi API thật. Chưa nhập và xác nhận được mã (US-AUTH-02); từ phiên 25: `/library/vocabulary` và `/library/grammar` (danh sách tối thiểu, form thêm, chi tiết) gọi API thật |
-| Backend/database | ASP.NET Core Minimal APIs .NET 10.0.14, EF Core 10.0.14, SQL Server 2025; module Accounts với migration `InitialDataProtectionKeys` và `AddEmailCodeSignIn`; endpoint health, `/api/system/status`, `/api/auth/antiforgery`, `/api/auth/email-code/request`; outbox gửi thư (SMTP, Mailpit ở local). Mới có US-AUTH-01; từ phiên 25: module Library (schema `library`, migration `InitialLibrary`), endpoint `POST/GET /api/library/items`, `GET /api/library/items/{id}` |
+| Website | **Từ 2026-12-26:** web học trong `public/app/` là trang chủ; các trang `/library/...` nêu sau đây đã gỡ. Khung Next.js 16.4.5, TS 6.0.3 strict, Tailwind 4, next-intl; trang "Trạng thái hệ thống"; `/auth/login` và `/auth/code` (US-AUTH-01, theo ảnh Figma), gọi API thật. Chưa nhập và xác nhận được mã (US-AUTH-02); từ phiên 25: `/library/vocabulary` và `/library/grammar` (danh sách tối thiểu, form thêm, chi tiết) gọi API thật |
+| Backend/database | **Từ 2026-12-26:** thêm module Study trên MongoDB và `/api/study`. ASP.NET Core Minimal APIs .NET 10.0.14, EF Core 10.0.14, SQL Server 2025; module Accounts với migration `InitialDataProtectionKeys` và `AddEmailCodeSignIn`; endpoint health, `/api/system/status`, `/api/auth/antiforgery`, `/api/auth/email-code/request`; outbox gửi thư (SMTP, Mailpit ở local). Mới có US-AUTH-01; từ phiên 25: module Library (schema `library`, migration `InitialLibrary`), endpoint `POST/GET /api/library/items`, `GET /api/library/items/{id}` |
 | Kiểm thử ứng dụng | xUnit v3 + Testcontainers (97 test, phiên 25), Vitest (93 test; `code-entry.test.tsx` có 1 test không ổn định từ trước), Playwright + axe (42 test, desktop và mobile); CI GitHub Actions `.github/workflows/ci.yml` (chưa chạy với phiên 25) |
 | OpenBA | Đã nhập và kiểm tra tính toàn vẹn, đường dẫn; chưa xác minh toàn bộ khả năng thực thi của 56 skill |
 | Đồng bộ GitHub | Đã gộp `origin/work` (`61514e0`) vào `main` cục bộ; phiên 05 sẽ push cùng bàn giao và đối chiếu GitHub sau push |

@@ -1,14 +1,35 @@
 # Local development services (ADR 0002, ADR 0005). Not for production.
-# Usage: cp .env.example .env  (set a strong MSSQL_SA_PASSWORD), then: docker compose up -d
+# Usage: cp .env.example .env, then: docker compose up -d
 name: lingozi-dev
 
 services:
+  # One-member replica set: the API writes in transactions (ADR 0008). No password, so it listens on this PC only.
+  mongodb:
+    image: mongo:8
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongodb-data:/data/db
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - 'try { rs.status() } catch (e) { rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "localhost:27017" }] }) } if (!db.hello().isWritablePrimary) quit(1)'
+      interval: 3s
+      timeout: 10s
+      retries: 40
+
+  # Only for the earlier SQL Server setup: docker compose --profile sqlserver up -d
   sqlserver:
+    profiles: ["sqlserver"]
     image: mcr.microsoft.com/mssql/server:2025-latest
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: Express
-      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-}
     ports:
       - "127.0.0.1:1433:1433"
     volumes:
@@ -28,4 +49,5 @@ services:
       - "127.0.0.1:8025:8025"
 
 volumes:
+  mongodb-data:
   sqlserver-data:

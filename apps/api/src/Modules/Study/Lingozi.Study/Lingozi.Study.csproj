@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../../Lingozi.Mongo/Lingozi.Mongo.csproj" />
+    <ProjectReference Include="../../Library/Lingozi.Library/Lingozi.Library.csproj" />
+  </ItemGroup>
+</Project>

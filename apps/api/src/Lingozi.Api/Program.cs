@@ -5,6 +5,7 @@ using Lingozi.Api.Endpoints;
 using Lingozi.Library;
 using Lingozi.Library.Persistence;
 using Lingozi.Practice;
+using Lingozi.Study;
 using Lingozi.Mongo;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -40,6 +41,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddAccountsModule(connectionString, builder.Configuration);
 builder.Services.AddLibraryModule(connectionString, builder.Configuration);
 builder.Services.AddPracticeModule(connectionString);
+if (useMongo) builder.Services.AddStudyModule();
 builder.Services.AddAuthRateLimiting();
 builder.Services.AddSessionCookies();
 builder.Services.AddAuthorization();
@@ -95,6 +97,7 @@ if (useMongo)
     await AccountsModule.InitializeMongoAccountsAsync(scope.ServiceProvider, ct);
     await LibraryModule.InitializeMongoLibraryAsync(scope.ServiceProvider, ct);
     await PracticeModule.InitializeMongoPracticeAsync(scope.ServiceProvider, ct);
+    await StudyModule.InitializeMongoStudyAsync(scope.ServiceProvider, ct);
 }
 else if (app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup"))
 {
@@ -136,6 +139,7 @@ app.MapAuthEndpoints();
 app.MapLibraryEndpoints();
 app.MapCollectionEndpoints();
 app.MapPracticeEndpoints();
+if (useMongo) app.MapStudyEndpoints();
 
 await app.RunAsync();
 

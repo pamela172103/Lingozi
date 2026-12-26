@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { codeFromMailpit, mailpit } from "./support/mailpit";
 
-// US-AUTH-01. Needs web, API, SQL Server and Mailpit (compose.yaml, local/CI only, ADR 0005).
+// US-AUTH-01. Needs web, API, MongoDB and Mailpit (compose.yaml, local/CI only, ADR 0005).
 
 function uniqueEmail() {
   return `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;

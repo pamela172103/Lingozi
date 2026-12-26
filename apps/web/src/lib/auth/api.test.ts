@@ -93,9 +93,9 @@ describe("verifyEmailCode", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("posts the email and code with the token and returns the redirect", async () => {
-    const calls = mockFetch([new Response(JSON.stringify({ redirectTo: "/library" }), { status: 200 })]);
+    const calls = mockFetch([new Response(JSON.stringify({ redirectTo: "/" }), { status: 200 })]);
 
-    expect(await verifyEmailCode("an@example.com", "123456")).toEqual({ kind: "signed-in", redirectTo: "/library" });
+    expect(await verifyEmailCode("an@example.com", "123456")).toEqual({ kind: "signed-in", redirectTo: "/" });
     expect(calls[1]?.url).toBe("/api/auth/email-code/verify");
     expect(calls[1]?.init?.body).toBe(JSON.stringify({ email: "an@example.com", code: "123456" }));
   });
@@ -124,11 +124,8 @@ describe("verifyEmailCode", () => {
   });
 
   it("refreshes the token once on ERR-AUTH-400-05", async () => {
-    mockFetch([
-      problem(400, "ERR-AUTH-400-05"),
-      new Response(JSON.stringify({ redirectTo: "/library" }), { status: 200 }),
-    ]);
-    expect(await verifyEmailCode("an@example.com", "123456")).toEqual({ kind: "signed-in", redirectTo: "/library" });
+    mockFetch([problem(400, "ERR-AUTH-400-05"), new Response(JSON.stringify({ redirectTo: "/" }), { status: 200 })]);
+    expect(await verifyEmailCode("an@example.com", "123456")).toEqual({ kind: "signed-in", redirectTo: "/" });
   });
 
   it("reports network-error when fetch fails", async () => {

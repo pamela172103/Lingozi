@@ -154,6 +154,11 @@ Trước khi kết thúc mỗi phiên làm việc:
 
 Đọc mục này sau `docs/project/STATUS.md`. Đây là điều rút ra từ các phiên 20–30; trạng thái công việc và nhật ký từng phiên vẫn nằm ở `docs/project/`.
 
+### Giao diện hiện tại (từ 2026-12-26, ADR 0009)
+
+- Trang chủ là web học thuần HTML/JS trong `apps/web/public/app/`; giao diện `/library` cũ đã gỡ. Các ghi chú bên dưới về form từ vựng, `lib/library`, bản nháp và route `/library/...` là của bản cũ. API thư viện vẫn dùng cho ngữ pháp.
+- Web cần API chạy với MongoDB (`Database__Provider=MongoDb`). Trong `public/app/js/`, thay đổi dữ liệu xong phải gọi `W.save()`; sửa đối tượng tại chỗ, không thay `W.S`, `W.S.cfg` hay `save` bằng đối tượng mới.
+
 ### Việc chờ chủ dự án quyết định (không tự quyết)
 
 - **ADR 0007 (nguồn phiên âm và gợi ý nghĩa) còn `Proposed`.** Nguồn ngoài (`dictionaryapi.dev`) chỉ bật được bằng `Pronunciation__Provider=dictionaryapi`; **mặc định `none` và không được bật cho người dùng thật** cho tới khi chủ dự án xử lý điều khoản, giấy phép CC BY-SA 3.0 (share-alike) và độ phủ. Không viết test tự động gọi dịch vụ thật; test dùng `FakeWordReferenceProvider`. Không ghi US-LIB-08 là "hoạt động".

@@ -41,13 +41,13 @@ describe("fillCells", () => {
 
 describe("CodeEntry (W-AUTH-05 to W-AUTH-08)", () => {
   it("development accepts six digits without showing email delivery or expiration claims", async () => {
-    verifyEmailCode.mockResolvedValue({ kind: "signed-in", redirectTo: "/library" });
+    verifyEmailCode.mockResolvedValue({ kind: "signed-in", redirectTo: "/" });
     renderWithIntl(<CodeEntry email="dev@example.com" initialRemainingSeconds={0} developmentMode />);
     expect(screen.getByText(/Chế độ phát triển/u)).toHaveTextContent("Không gửi email");
     expect(screen.queryByText(/Mã có hiệu lực/u)).not.toBeInTheDocument();
     typeCode("000000");
     await waitFor(() => expect(verifyEmailCode).toHaveBeenCalledWith("dev@example.com", "000000"));
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/library"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
   });
 
   beforeEach(() => {
@@ -77,17 +77,17 @@ describe("CodeEntry (W-AUTH-05 to W-AUTH-08)", () => {
   });
 
   it("submits automatically when the sixth digit is entered and signs in (AC-01, AC-02)", async () => {
-    verifyEmailCode.mockResolvedValue({ kind: "signed-in", redirectTo: "/library" });
+    verifyEmailCode.mockResolvedValue({ kind: "signed-in", redirectTo: "/" });
     renderWithIntl(<CodeEntry email="an@example.com" initialRemainingSeconds={600} />);
 
     typeCode("123456");
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/library"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/"));
     expect(verifyEmailCode).toHaveBeenCalledWith("an@example.com", "123456");
   });
 
   it("pastes a whole code and submits it", async () => {
-    verifyEmailCode.mockResolvedValue({ kind: "signed-in", redirectTo: "/library" });
+    verifyEmailCode.mockResolvedValue({ kind: "signed-in", redirectTo: "/" });
     renderWithIntl(<CodeEntry email="an@example.com" initialRemainingSeconds={600} />);
 
     fireEvent.paste(screen.getByLabelText("Chữ số 1 trong 6"), { clipboardData: { getData: () => "654321" } });

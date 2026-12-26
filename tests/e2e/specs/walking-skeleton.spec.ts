@@ -8,7 +8,7 @@ test("home page sends a signed-out visitor to sign-in", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
-test("status page shows live status from API and SQL Server", async ({
+test("status page shows live status from API and database", async ({
   page,
 }) => {
   await page.goto("/status");

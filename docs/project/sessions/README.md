@@ -71,3 +71,4 @@ Thêm liên kết nhật ký mới vào danh sách này sau mỗi phiên.
 - [2026-12-26 · 04 · Khóa và xóa tài khoản](2026-12-26-04-block-delete-accounts.md).
 - [2026-12-26 · 05 · Nhãn "Đã khóa" hiện sai](2026-12-26-05-false-blocked-label.md).
 - [2026-12-26 · 06 · Chọn giọng Anh Anh hoặc Anh Mỹ](2026-12-26-06-accent-setting.md).
+- [2026-12-27 · 01 · Nghiên cứu cách nhập từ mới của một app tham khảo](2026-12-27-01-word-entry-reference-study.md).

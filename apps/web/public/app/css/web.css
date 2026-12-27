@@ -282,6 +282,13 @@ body.oldgame{overflow:hidden;background:#2d1b3d}.oldgame>.top,.oldgame>#w-main,.
 /* Lưu lên máy chủ */
 #w-save{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;background:var(--warnbg);padding:10px 20px;font-weight:600;position:sticky;top:0;z-index:20}
 .loadbox{text-align:center;padding-top:18vh}.loadbox .btns{justify-content:center}.loadbox p{color:var(--ink2);margin-top:8px}
+/* Luyện ngữ pháp, liên kết, sổ lỗi sai */
+.gdue .num{font-size:52px}.gstate{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:18px;color:var(--ink2)}
+.glist a{position:relative}.glist .lvd{display:flex;position:absolute;right:4px;top:20px}.glist .lvd~*,.glist b:has(+.lvd){padding-right:64px}
+.qgram{text-align:center;font-weight:700;margin-top:10px}.qgram code{display:block;font:inherit;color:var(--link);font-weight:600}.both{margin-top:8px;color:var(--ink2)}
+.picks{display:grid;gap:2px;margin-top:8px;max-height:340px;overflow:auto}.pick{display:flex;align-items:center;gap:10px;min-height:46px;cursor:pointer}.pick .ck{flex:none}
+.mlist{list-style:none;padding:0;margin:14px 0 0}.mlist li{border-bottom:1px solid var(--line);padding:16px 0}.mlist .mk{color:var(--ink2)}.mlist .mk span{float:right}.mlist .mq{font-size:20px;font-weight:700;margin:4px 0 8px;overflow-wrap:anywhere}
+.mbad,.mok{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px;overflow-wrap:anywhere}.mbad b,.mok b{font-weight:500;color:var(--ink2)}.mbad span{color:var(--no);font-weight:600}.mok span{color:var(--ok);font-weight:700}.mlist .btns{margin-top:10px}
 /* Ngữ pháp */
 .olist a{background:var(--s1);border-radius:14px;padding:11px 16px;min-height:52px;line-height:1.3;color:var(--ink);text-decoration:none}
 .glist li{border-bottom:1px solid var(--line)}.glist a{display:block;color:var(--ink);text-decoration:none;padding:14px 4px}.glist b,.glist span,.glist code{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.glist b{font-size:20px}.glist span{color:var(--ink2)}

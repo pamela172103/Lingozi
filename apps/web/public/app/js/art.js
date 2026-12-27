@@ -8,6 +8,7 @@
     type: `${box(20, 30, 26, 34, '#fff', 's')}${box(50, 30, 26, 34, '#fff', 'u')}${box(80, 30, 26, 34, '#fff', 'n')}<rect x="112" y="30" width="4" height="34" rx="2" fill="#ffd34d"/>`,
     listen: `<path d="M44 38v18h14l18 15V23L58 38z" fill="#fff"/><g fill="none" stroke="#ffd34d" stroke-width="6" stroke-linecap="round"><path d="M88 35q9 12 0 24M102 26q17 21 0 42"/></g>`,
     mix: `${box(26, 16, 44, 26, '#fff', 'a b c')}${ball(108, 32, 17, '#ffd34d', '?')}${box(66, 52, 68, 24, '#7ee081', 'yes')}${ball(42, 62, 14, '#58b7e6')}`,
+    gap: `${box(12, 32, 42, 26, '#fff', 'I am')}${box(60, 32, 46, 26, '#ffcf33', '…')}${box(112, 32, 36, 26, '#fff', 'it')}<path d="M62 68h42" stroke="${I}" stroke-width="4" stroke-linecap="round"/>`,
     order: `${box(18, 18, 30, 25, '#fff', 'I')}${box(54, 18, 46, 25, '#fff', 'like')}${box(106, 18, 36, 25, '#ffcf33', 'tea')}<path d="M18 62h124" stroke="${I}" stroke-width="4" stroke-linecap="round"/>`,
     trans: `${box(18, 14, 72, 28, '#fff', 'Xin chào')}${box(70, 50, 72, 28, '#ffcf33', 'Hello')}`,
     say: `<rect x="66" y="12" width="28" height="44" rx="14" fill="#fff"/><path d="M54 42a26 26 0 0 0 52 0M80 68v12" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M34 34v18M22 39v8M126 34v18M138 39v8" stroke="#ffd34d" stroke-width="6" stroke-linecap="round"/>`,

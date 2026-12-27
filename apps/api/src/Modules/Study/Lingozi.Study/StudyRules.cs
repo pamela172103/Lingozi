@@ -8,6 +8,10 @@ public static partial class StudyRules
 {
     public const int MaxWords = 10_000;
     public const int MaxSets = 500;
+    public const int MaxGrammar = 10_000;
+    public const int MaxLinkedWords = 50;
+    /// <summary>The web app keeps 300; the rest is room for two devices adding at the same time.</summary>
+    public const int MaxMistakes = 1_000;
     public const int MaxWordsPerRequest = 1_000;
     /// <summary>From this level on, the web app calls a word learned (<c>W.learned</c> in store.js).</summary>
     public const int LearnedLevel = 3;
@@ -28,6 +32,11 @@ public static partial class StudyRules
             && (changes.RemovedSets ?? []).All(IsId) && (changes.RemovedWords ?? []).All(IsId)
             && Unique(changes.Sets?.Select(s => s?.Id)) && Unique(changes.Words?.Select(w => w?.Id))
             && (changes.Sets ?? []).All(IsValid) && (changes.Words ?? []).All(IsValid)
+            && (changes.Grammar?.Count ?? 0) <= MaxWordsPerRequest && (changes.Mistakes?.Count ?? 0) <= MaxMistakes
+            && (changes.RemovedGrammar?.Count ?? 0) <= MaxGrammar && (changes.RemovedMistakes?.Count ?? 0) <= MaxMistakes
+            && (changes.RemovedGrammar ?? []).All(IsId) && (changes.RemovedMistakes ?? []).All(IsId)
+            && Unique(changes.Grammar?.Select(g => g?.Id)) && Unique(changes.Mistakes?.Select(m => m?.Id))
+            && (changes.Grammar ?? []).All(IsValid) && (changes.Mistakes ?? []).All(IsValid)
             && (changes.Profile is not { } profile || IsProfile(profile));
     }
 
@@ -40,6 +49,17 @@ public static partial class StudyRules
         && Optional(word.Ipa, TextMax) && Optional(word.Pos, NameMax) && Optional(word.Ex, TextMax) && Optional(word.ExVi, TextMax)
         && Optional(word.Note, TextMax) && Optional(word.Pic, TextMax)
         && word.Lv is >= 0 and <= 5 && word.Ok >= 0 && word.Bad >= 0 && IsTime(word.Due) && IsTime(word.Created) && IsTime(word.Last);
+
+    private static bool IsValid(StudyGrammar? grammar) =>
+        grammar is not null && IsId(grammar.Id) && (grammar.Words?.Count ?? 0) <= MaxLinkedWords && (grammar.Words ?? []).All(IsId)
+        && grammar.Lv is >= 0 and <= 5 && grammar.Ok >= 0 && grammar.Bad >= 0 && IsTime(grammar.Due) && IsTime(grammar.Last);
+
+    private static bool IsValid(StudyMistake? mistake) =>
+        mistake is not null && IsId(mistake.Id) && IsId(mistake.Kind)
+        && (string.IsNullOrEmpty(mistake.Word) || IsId(mistake.Word)) && (string.IsNullOrEmpty(mistake.Gram) || IsId(mistake.Gram))
+        && Required(mistake.En, TextMax) && Required(mistake.Ans, TextMax) && Optional(mistake.Vi, TextMax) && Optional(mistake.Formula, TextMax)
+        && Optional(mistake.Ex, TextMax) && Optional(mistake.ExVi, TextMax) && Optional(mistake.Gap, TextMax) && Optional(mistake.Said, TextMax)
+        && mistake.N >= 0 && IsTime(mistake.Last) && IsTime(mistake.Done);
 
     private static bool IsProfile(JsonElement profile) =>
         profile.ValueKind == JsonValueKind.Object && profile.GetRawText().Length <= ProfileMax && HasPlainKeys(profile);

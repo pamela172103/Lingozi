@@ -296,6 +296,11 @@ internal sealed class MongoLibrary(MongoStorage storage, TimeProvider clock) : I
                 [.. w.Examples.OrderBy(e => e.SortOrder).Select(e => new ExampleView(e.Text, e.Translation))], w.CollectionIds, w.CreatedAt))]);
     }
 
+    public async Task<IReadOnlyList<ExportedGrammar>> ExportGrammarAsync(Guid userId, CancellationToken ct) =>
+        [.. (await Items.Find(i => i.UserId == userId && i.Kind == ItemKind.Grammar).SortByDescending(i => i.CreatedAt).ThenByDescending(i => i.Id).ToListAsync(ct))
+            .Select(g => new ExportedGrammar(g.Id, g.Term, g.Formula ?? "", g.Meaning,
+                [.. g.Examples.OrderBy(e => e.SortOrder).Select(e => new ExampleView(e.Text, e.Translation))]))];
+
     private static Dictionary<string, string> Error(string field, string reason) => new() { [field] = reason };
     private static CollectionSummary Summary(WordCollection collection, int count) =>
         new(collection.Id, collection.Name, collection.Description, count, Convert.ToBase64String(collection.RowVersion));

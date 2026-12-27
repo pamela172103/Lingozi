@@ -10,6 +10,8 @@ namespace Lingozi.Api.IntegrationTests;
 public sealed class StudyTests(MongoApiFactory factory) : IClassFixture<MongoApiFactory>
 {
     private static readonly string[] FirstSet = ["s1"];
+    private static readonly string[] SecondGrammar = ["g2"];
+    private static readonly string[] SecondMistake = ["m2"];
     private static readonly string[] ThirdWord = ["c"];
 
     private static Dictionary<string, object?> Word(string id, string set = "s1", string en = "borrow", string vi = "mượn") => new()
@@ -131,6 +133,59 @@ public sealed class StudyTests(MongoApiFactory factory) : IClassFixture<MongoApi
         shared = await ReadAsync(me, term);
         Assert.Equal("Nghĩa hay dùng", Assert.Single(Texts(shared, "meanings")));
         Assert.Empty(Texts(shared, "examples"));
+    }
+
+    private static Dictionary<string, object?> Grammar(string id, params string[] words) => new()
+    {
+        ["id"] = id, ["words"] = words, ["lv"] = 1, ["due"] = 1_700_000_000_000, ["ok"] = 1, ["bad"] = 0, ["last"] = 1_700_000_000_000,
+    };
+
+    private static Dictionary<string, object?> Mistake(string id, string said = "has") => new()
+    {
+        ["id"] = id, ["kind"] = "gap", ["word"] = "", ["gram"] = "g1", ["en"] = "Present perfect", ["vi"] = "", ["formula"] = "have + V3", ["ex"] = "I have lost it.",
+        ["exVi"] = "Tôi mất nó rồi.", ["gap"] = "I _____ lost it.", ["ans"] = "have", ["said"] = said, ["n"] = 1, ["last"] = 1_700_000_000_000, ["done"] = 0,
+    };
+
+    [Fact]
+    public async Task GrammarProgressAndMistakesAreKeptPerAccountAndRemoved()
+    {
+        using var me = await SignedInClient.CreateWithAnyCodeAsync(factory);
+        using (var created = await me.SendAsync(HttpMethod.Post, "/api/library/items", new
+        {
+            kind = "grammar", term = "Present perfect", formula = "have + V3", note = "riêng", clientRequestId = Guid.NewGuid(),
+            examples = new[] { new { text = "I have lost it.", translation = "Tôi mất nó rồi." } },
+        })) Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        using var other = await SignedInClient.CreateWithAnyCodeAsync(factory);
+        using (var list = await other.SendAsync(HttpMethod.Get, "/api/study/grammar", null)) Assert.Equal(0, (await list.JsonAsync()).GetArrayLength());
+        using (var list = await me.SendAsync(HttpMethod.Get, "/api/study/grammar", null))
+        {
+            var item = Assert.Single((await list.JsonAsync()).EnumerateArray());
+            Assert.Equal("have + V3", item.GetProperty("formula").GetString());
+            Assert.Equal("Tôi mất nó rồi.", item.GetProperty("examples")[0].GetProperty("translation").GetString());
+        }
+
+        using (var saved = await SaveAsync(me, Changes(me, 1, ("grammar", new[] { Grammar("g1", "w1"), Grammar("g2") }), ("mistakes", new[] { Mistake("m1"), Mistake("m2") }))))
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        using (var saved = await SaveAsync(other, Changes(other, 1, ("mistakes", new[] { Mistake("m1", "khác") })))) Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        using (var saved = await SaveAsync(me, Changes(me, 2, ("removedGrammar", SecondGrammar), ("removedMistakes", SecondMistake)))) Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var data = await LoadAsync(me);
+        var grammar = Assert.Single(data.GetProperty("grammar").EnumerateArray());
+        Assert.Equal("w1", grammar.GetProperty("words")[0].GetString());
+        Assert.Equal(1, grammar.GetProperty("lv").GetInt32());
+        Assert.Equal("has", Assert.Single(data.GetProperty("mistakes").EnumerateArray()).GetProperty("said").GetString());
+        Assert.Empty((await LoadAsync(other)).GetProperty("grammar").EnumerateArray());
+
+        foreach (var bad in new[]
+        {
+            Changes(me, 3, ("grammar", new[] { Grammar("g", [.. Enumerable.Range(0, 51).Select(i => $"w{i}")]) })),
+            Changes(me, 3, ("grammar", new[] { new Dictionary<string, object?>(Grammar("g")) { ["lv"] = 6 } })),
+            Changes(me, 3, ("mistakes", new[] { Mistake("m", new string('x', 401)) })),
+            Changes(me, 3, ("mistakes", new[] { Mistake("m"), Mistake("m") })),
+        }) await RefusedAsync(me, bad, HttpStatusCode.BadRequest, "ERR-STUDY-400-01");
+        await RefusedAsync(me, Changes(me, 3, ("mistakes", Enumerable.Range(0, 1000).Select(i => Mistake($"n{i}")).ToArray())),
+            HttpStatusCode.UnprocessableEntity, "ERR-STUDY-422-01");
     }
 
     [Fact]

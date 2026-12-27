@@ -1,7 +1,7 @@
 // Lưu lên máy chủ: mọi thay đổi trong W.S được gửi tới tài khoản Lingozi (MongoDB). Trình duyệt không giữ bản lưu riêng,
 // chỉ giữ tạm danh sách chờ duyệt và kết quả tra từ trong phiên của tab (sessionStorage).
 {
-  const TMP = 'lingozi_tab', BACK = 'lingozi_back', LOCAL = ['drafts', 'cache', 'sets', 'words'];
+  const TMP = 'lingozi_tab', BACK = 'lingozi_back', LOCAL = ['drafts', 'cache', 'sets', 'words', 'grammar', 'mistakes'], LISTS = ['grammar', 'mistakes'];
   const MAX = 1000, SMALL = 60000, WAIT = 900;
   const copy = v => v === undefined ? undefined : JSON.parse(JSON.stringify(v)), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const isObj = v => v !== null && typeof v === 'object' && !Array.isArray(v), byId = l => new Map(l.map(x => [x.id, x]));
@@ -23,25 +23,26 @@
   };
   W.mergeAll = (base, mine, theirs) => {
     const sets = mergeList(base.sets, mine.sets, theirs.sets), ids = byId(sets);
-    return { profile: merge(base.profile, mine.profile, theirs.profile), sets, words: mergeList(base.words, mine.words, theirs.words).filter(w => ids.has(w.set)) };
+    return { profile: merge(base.profile, mine.profile, theirs.profile), sets, words: mergeList(base.words, mine.words, theirs.words).filter(w => ids.has(w.set)), ...Object.fromEntries(LISTS.map(k => [k, mergeList(base[k] || [], mine[k] || [], theirs[k] || [])])) };
   };
 
   // ---------- Phần thay đổi so với bản đã lưu ----------
   const part = () => { const p = {}; for (const k in W.S) if (!LOCAL.includes(k)) p[k] = W.S[k]; return p; };
   // Cắt theo giới hạn của máy chủ ngay ở đây, để một mục quá dài không chặn việc lưu các mục khác
-  const plain = () => copy({ profile: part(), sets: W.S.sets.map(W.tidySet), words: W.S.words.map(W.tidyWord) });
+  const plain = () => copy({ profile: part(), sets: W.S.sets.map(W.tidySet), words: W.S.words.map(W.tidyWord), grammar: W.S.grammar.map(W.tidyGram), mistakes: W.S.mistakes.map(W.tidyMistake) });
   W.changes = (base, now) => {
     const diff = (a, b) => { const o = byId(a), n = byId(b); return [b.filter(x => !same(x, o.get(x.id))), a.filter(x => !n.has(x.id)).map(x => x.id)]; };
     const [sets, removedSets] = diff(base.sets, now.sets), [words, removedWords] = diff(base.words, now.words), out = {};
     if (!same(base.profile, now.profile)) out.profile = now.profile;
     if (sets.length) out.sets = sets; if (removedSets.length) out.removedSets = removedSets; if (removedWords.length) out.removedWords = removedWords;
     if (words.length) out.words = words.slice(0, MAX); // nhiều hơn thì gửi tiếp ở lượt sau
+    for (const k of LISTS) { const [up, gone] = diff(base[k] || [], now[k] || []), cap = 'removed' + k[0].toUpperCase() + k.slice(1); if (up.length) out[k] = up.slice(0, MAX); if (gone.length) out[cap] = gone; }
     return Object.keys(out).length ? out : null;
   };
   // Bản đã lưu sau khi máy chủ nhận phần thay đổi
   const applied = (base, c) => {
     const put = (l, up = [], gone = []) => { const g = new Set(gone), u = byId(up), o = l.filter(x => !g.has(x.id)).map(x => { const n = u.get(x.id); u.delete(x.id); return n || x; }); return [...o, ...u.values()]; };
-    const gone = new Set(c.removedSets || []); return { profile: c.profile || base.profile, sets: put(base.sets, c.sets, c.removedSets), words: put(base.words.filter(w => !gone.has(w.set)), c.words, c.removedWords) };
+    const gone = new Set(c.removedSets || []); return { profile: c.profile || base.profile, sets: put(base.sets, c.sets, c.removedSets), words: put(base.words.filter(w => !gone.has(w.set)), c.words, c.removedWords), grammar: put(base.grammar, c.grammar, c.removedGrammar), mistakes: put(base.mistakes, c.mistakes, c.removedMistakes) };
   };
 
   // ---------- Gọi máy chủ ----------
@@ -81,9 +82,9 @@
   // W.save gọi hàm này sau mỗi thay đổi
   W.changed = () => { if (!base) return; keepTab(); if (lost) return; stuck = false; later(fails ? 5000 : WAIT); };
 
-  const adopt = d => { base = copy({ profile: d.profile, sets: d.sets, words: d.words }); version = d.version; };
+  const adopt = d => { base = copy({ profile: d.profile, sets: d.sets, words: d.words, grammar: d.grammar, mistakes: d.mistakes }); version = d.version; };
   const fetchAll = since => fetch('/api/study' + (since ? '?since=' + since : ''), { credentials: 'same-origin', cache: 'no-store' });
-  const read = d => ({ version: d.version, sets: d.sets.map(W.tidySet), words: d.words.map(W.tidyWord), profile: d.profile });
+  const read = d => ({ version: d.version, sets: d.sets.map(W.tidySet), words: d.words.map(W.tidyWord), grammar: (d.grammar || []).map(W.tidyGram), mistakes: (d.mistakes || []).map(W.tidyMistake), profile: d.profile });
   // Lấy bản mới trên máy chủ rồi ghép thay đổi chưa lưu ở đây lên trên
   const rebase = d => { d = read(d); if (!d.profile) d.profile = base.profile; const next = W.mergeAll(base, plain(), d); adopt(d); W.adopt(next); W.look(); if (!/^#\/(them|duyet|nguphap)/.test(location.hash) && !document.getElementById('w-dlg').open) W.refresh(); };
 
@@ -102,7 +103,7 @@
     if (status === 200) { fails = 0; banner(); return; }
     if (status === 401) { lost = true; banner(); return; }
     if (status === 403) { stuck = 'Trình duyệt này vừa đăng nhập tài khoản khác. Tải lại trang để tiếp tục.'; pending = null; banner(); return; }
-    if (status === 400 || status === 413 || status === 422) { pending = null; stuck = status === 422 ? 'Tài khoản đã đủ 10.000 từ hoặc 500 bộ. Hãy xóa bớt rồi lưu lại.' : 'Có dữ liệu máy chủ không nhận nên thay đổi mới chưa được lưu.'; banner(); return; }
+    if (status === 400 || status === 413 || status === 422) { pending = null; stuck = status === 422 ? 'Tài khoản đã đủ 10.000 từ, 500 bộ hoặc 1.000 lỗi trong sổ. Hãy xóa bớt rồi lưu lại.' : 'Có dữ liệu máy chủ không nhận nên thay đổi mới chưa được lưu.'; banner(); return; }
     fails++; if (asleep(status)) wake(); banner(); later(Math.min(30000, 2000 * 2 ** Math.min(fails, 4)));
   }
   W.flush = flush;

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Lingozi.Accounts.Persistence;
+using Lingozi.Library.Items;
 using Lingozi.Study;
 
 namespace Lingozi.Api.Endpoints;
@@ -23,6 +24,8 @@ internal static class StudyEndpoints
             .WithName("SaveStudy").Produces<SavedStudy>()
             .ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict).ProducesProblem(StatusCodes.Status422UnprocessableEntity);
+        group.MapGet("/grammar", GrammarAsync).WithName("StudyGrammar").WithSummary("Mọi cấu trúc ngữ pháp kèm ví dụ, để tự sinh bài tập")
+            .Produces<IReadOnlyList<ExportedGrammar>>().ProducesProblem(StatusCodes.Status401Unauthorized);
         group.MapGet("/shared", SharedAsync).WithName("SharedWords").WithSummary("Nghĩa và ví dụ người học khác đã lưu cho một từ")
             .Produces<SharedWords>().ProducesProblem(StatusCodes.Status401Unauthorized);
         return routes;
@@ -33,6 +36,9 @@ internal static class StudyEndpoints
         var data = await store.LoadAsync(UserId(context), context.User.FindFirstValue(ClaimTypes.Email), since, ct);
         return data is null ? TypedResults.NoContent() : TypedResults.Ok(data);
     }
+
+    private static async Task<IResult> GrammarAsync(StudyStore store, HttpContext context, CancellationToken ct) =>
+        TypedResults.Ok(await store.GrammarAsync(UserId(context), ct));
 
     private static async Task<IResult> SharedAsync(string? term, StudyStore store, IAccountStore accounts, HttpContext context, CancellationToken ct) =>
         TypedResults.Ok(await store.SharedAsync(UserId(context), term,

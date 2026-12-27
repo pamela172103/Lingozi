@@ -4,7 +4,7 @@ const W = {};
   const DAY = 864e5;
   const fresh = () => ({
     v: 1, sets: [], words: [], coins: 0, days: {}, freeze: 0, owned: ['th-sun', 'av-🙂'], theme: 'th-sun', avatar: '🙂', name: '',
-    history: [], best: {}, drafts: null, cache: {},
+    grammar: [], mistakes: [], history: [], best: {}, drafts: null, cache: {},
     cfg: { sets: [], filter: 'todo', order: 'random', limit: 20, secs: 30, next: 4, accent: 'en-US', rate: 0.9, online: true, dark: 'auto', goal: 20, lv5: 30, srsGames: ['mean', 'word', 'typeEn', 'listen', 'listen'], quizMode: 'mean', typeDir: 'typeEn', botLevel: 'normal', meteorSpeed: 1, sky: 'rock', hero: 'knight', weapon: 'sword', field: 'any' },
   });
   const S = W.S = fresh(); S.games = save;
@@ -13,17 +13,22 @@ const W = {};
   const ID = /^[\w-]{1,64}$/, text = (v, n = 400) => String(v ?? '').slice(0, n), num = (v, hi = 9e15) => { v = Math.trunc(+v); return v > 0 ? Math.min(v, hi) : 0; };
   W.tidySet = s => { const o = { id: s.id, name: text(s.name, 100).trim() || 'Bộ từ', folder: text(s.folder, 100), color: /^#[0-9a-f]{6}$/i.test(s.color) ? s.color : COLORS[0], created: num(s.created) }; if (s.topic) o.topic = text(s.topic, 100); return o; };
   W.tidyWord = w => ({ id: w.id, set: w.set, en: text(w.en, 80), ipa: text(w.ipa), pos: text(w.pos, 100), vi: text(w.vi), ex: text(w.ex), exVi: text(w.exVi), note: text(w.note), pic: text(w.pic), lv: num(w.lv, 5), due: num(w.due), ok: num(w.ok, 1e9), bad: num(w.bad, 1e9), created: num(w.created), last: num(w.last) });
+  const ids = l => (Array.isArray(l) ? l : []).filter(x => ID.test(x)).slice(0, 50);
+  W.tidyGram = g => ({ id: g.id, words: ids(g.words), lv: num(g.lv, 5), due: num(g.due), ok: num(g.ok, 1e9), bad: num(g.bad, 1e9), last: num(g.last) });
+  W.tidyMistake = m => ({ id: m.id, kind: text(m.kind, 64), word: text(m.word, 64), gram: text(m.gram, 64), en: text(m.en), vi: text(m.vi), formula: text(m.formula), ex: text(m.ex), exVi: text(m.exVi), gap: text(m.gap), ans: text(m.ans), said: text(m.said), n: num(m.n, 1e9), last: num(m.last), done: num(m.done) });
   // Thay nội dung nhưng giữ nguyên các đối tượng, vì lượt luyện đang chạy còn trỏ vào chúng
   const fill = (o, d) => { for (const k in o) if (!(k in d)) delete o[k]; return Object.assign(o, d); };
   const keep = (list, next) => { const old = new Map(list.map(x => [x.id, x])); return next.map(x => old.has(x.id) ? fill(old.get(x.id), x) : x); };
   W.adopt = d => {
-    const f = fresh(), p = d.profile || {}; for (const k in f) if (!['sets', 'words', 'cfg', 'drafts', 'cache'].includes(k)) S[k] = k in p ? p[k] : f[k];
-    fill(S.cfg, { ...f.cfg, ...(p.cfg || {}) }); S.games = fill(save, { done: { tiles: [], bubbles: [] }, miss: {}, sound: true, ...(p.games || {}) }); S.sets = keep(S.sets, d.sets); S.words = keep(S.words, d.words);
+    const f = fresh(), p = d.profile || {}; for (const k in f) if (!['sets', 'words', 'grammar', 'mistakes', 'cfg', 'drafts', 'cache'].includes(k)) S[k] = k in p ? p[k] : f[k];
+    fill(S.cfg, { ...f.cfg, ...(p.cfg || {}) }); S.games = fill(save, { done: { tiles: [], bubbles: [] }, miss: {}, sound: true, ...(p.games || {}) }); S.sets = keep(S.sets, d.sets); S.words = keep(S.words, d.words); S.grammar = keep(S.grammar, d.grammar || []); S.mistakes = keep(S.mistakes, d.mistakes || []);
   };
   // Khôi phục từ file: bỏ mã lạ, mã trùng và từ không thuộc bộ nào
   W.replaceAll = d => {
-    const one = l => { const seen = new Set(); return l.filter(x => ID.test(x.id) && !seen.has(x.id) && seen.add(x.id)); }, sets = one(d.sets).map(W.tidySet), ids = new Set(sets.map(s => s.id)), { sets: _s, words: _w, drafts, cache, ...profile } = d;
-    W.adopt({ profile, sets, words: one(d.words).filter(w => ids.has(w.set)).map(W.tidyWord).filter(w => w.en.trim() && w.vi.trim()) }); S.drafts = null; S.cache = {}; W.save();
+    const one = l => { const seen = new Set(); return l.filter(x => ID.test(x.id) && !seen.has(x.id) && seen.add(x.id)); }, sets = one(d.sets).map(W.tidySet), ids = new Set(sets.map(s => s.id)), { sets: _s, words: _w, grammar, mistakes, drafts, cache, ...profile } = d;
+    W.adopt({ profile, sets, words: one(d.words).filter(w => ids.has(w.set)).map(W.tidyWord).filter(w => w.en.trim() && w.vi.trim()),
+      // file sao lưu cũ chưa có hai phần này thì giữ phần đang có
+      grammar: Array.isArray(grammar) ? one(grammar).map(W.tidyGram) : S.grammar, mistakes: Array.isArray(mistakes) ? one(mistakes).map(W.tidyMistake).filter(m => ID.test(m.kind) && m.en.trim() && m.ans.trim()).slice(0, 300) : S.mistakes }); S.drafts = null; S.cache = {}; W.save();
   };
   W.reset = () => { W.adopt({ profile: null, sets: [], words: [] }); S.drafts = null; S.cache = {}; W.save(); };
 
@@ -81,11 +86,50 @@ const W = {};
   W.newWords = () => S.words.filter(w => !W.seen(w));
   const today = () => S.days[W.dayKey()] = S.days[W.dayKey()] || { n: 0, ok: 0, s: 0, c: 0 };
   // Đúng: chỉ lên cấp khi từ mới hoặc đã đến hạn. Sai: xuống 1 cấp, ôn lại ngay.
-  W.grade = (w, ok) => {
-    const d = today(); d.n++; if (ok) d.ok++;
-    if (!w || !W.word(w.id)) return;
+  // Câu có cả từ và cấu trúc: đúng thì cả hai cùng được tính; sai thì chỉ tính mục đang luyện, vì không biết sai do phần nào.
+  W.grade = (w, ok, both = []) => {
+    const d = today(); d.n++; if (ok) d.ok++; if (!w) return;
+    const main = w.gid ? W.gram(w.gid, true) : W.word(w.id); if (main) bump(main, ok); if (ok) both.forEach(x => bump(x, true));
+  };
+  const bump = (w, ok) => {
     const wasDue = w.due <= Date.now(); w.last = Date.now();
     if (ok) { w.ok++; if (wasDue) W.setLevel(w, Math.min(5, w.lv + 1)); } else { w.bad++; w.lv = Math.max(0, w.lv - 1); w.due = Date.now(); }
+  };
+  // ---------- Cấu trúc ngữ pháp: tiến độ và từ luyện cùng. id là mã mục ngữ pháp trong thư viện ----------
+  W.gram = (id, make) => { let g = S.grammar.find(x => x.id === id); if (!g && make) S.grammar.push(g = { id, words: [], lv: 0, due: 0, ok: 0, bad: 0, last: 0 }); return g; };
+  W.dueGrammar = () => S.grammar.filter(W.isDue).sort((a, b) => a.due - b.due);
+  W.grammarOf = wordId => S.grammar.filter(g => g.words.includes(wordId));
+  W.linkedWords = id => ((W.gram(id) || {}).words || []).map(W.word).filter(Boolean);
+  W.link = (id, wordId, on) => { const g = W.gram(id, true), l = g.words.filter(x => x !== wordId && W.word(x)); if (on && l.length >= 50) return false; g.words = on ? [...l, wordId] : l; W.save(); return true; };
+  W.dropGrammar = id => { S.grammar = S.grammar.filter(g => g.id !== id); W.save(); };
+
+  W.countWords = s => (String(s || '').match(/[A-Za-z0-9'’-]+/g) || []).length;
+  W.reWord = en => new RegExp('\\b' + String(en).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + "[a-z']{0,4}\\b", 'i');
+  // Chỗ trống của một câu theo công thức: ưu tiên cụm từ có trong công thức (have, used to, going to…), rồi tới đuôi động từ, từ liên kết, từ dài nhất
+  const FORMS = { be: 'am is are was were been being', have: 'has had having', do: 'does did done doing' }, SIGNS = new Set('s v o n c adj adv noun verb subject object ving ved vpp np vp pp v1 v2 v3 v-ing v-ed v-inf inf clause'.split(' '));
+  W.grammarGap = (formula, ex, words = []) => {
+    const f = W.enKey(formula), lits = new Set((f.match(/[a-z0-9'-]+/g) || []).filter(x => !SIGNS.has(x) && !/^\d+$/.test(x)));
+    for (const b in FORMS) if ([b, ...FORMS[b].split(' ')].some(x => lits.has(x))) [b, ...FORMS[b].split(' ')].forEach(x => lits.add(x));
+    const is = t => { const k = W.enKey(t), short = /^(.+)'(ve|re|m|ll)$/.exec(k), not = /^(.+)n't$/.exec(k); return lits.has(k) || (k.length > 3 && [k.replace(/(es|ed|ing)$/, ''), k.replace(/[sd]$/, '')].some(x => x.length > 2 && lits.has(x))) || (short && lits.has({ ve: 'have', re: 'be', m: 'be', ll: 'will' }[short[2]])) || (not && lits.has(not[1])); };
+    const ts = [...ex.matchAll(/[A-Za-z0-9'’-]*[A-Za-z0-9][A-Za-z0-9'’-]*/g)].map(m => ({ t: m[0], a: m.index, b: m.index + m[0].length })); let best = null, run = null;
+    // Các chữ liền nhau trong câu thì gộp thành một chỗ trống, tối đa ba chữ
+    ts.forEach(x => { if (!is(x.t)) { run = null; return; } run = run && run.n < 3 && ex.slice(run.b, x.a) === ' ' ? { a: run.a, b: x.b, n: run.n + 1 } : { a: x.a, b: x.b, n: 1 }; if (!best || run.b - run.a > best.b - best.a) best = run; });
+    const one = p => { const x = ts.find(p); return x && { a: x.a, b: x.b, n: 1 }; };
+    if (!best || best.b - best.a < 2) best = (/\bv-?ing\b/.test(f) && one(x => /[a-z]{2}ing$/i.test(x.t))) || (/\bv(-?ed|2|3|pp)\b/.test(f) && one(x => /[a-z]{2}ed$/i.test(x.t))) || words.map(w => W.reWord(w).exec(ex)).filter(Boolean).map(m => ({ a: m.index, b: m.index + m[0].length, n: 1 }))[0] || (x => x && { a: x.a, b: x.b, n: 1 })([...ts].sort((a, b) => b.t.length - a.t.length)[0]);
+    return best ? { text: ex.slice(0, best.a) + Array(best.n).fill('_____').join(' ') + ex.slice(best.b), ans: ex.slice(best.a, best.b) } : null;
+  };
+
+  // ---------- Sổ lỗi sai: mỗi câu hỏi một dòng, sai lại thì đếm thêm ----------
+  const hash = s => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const ch of s) { const c = ch.codePointAt(0); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+  const NOTED = ['mean', 'word', 'ctx', 'gap', 'typeEn', 'typeVi', 'listen', 'order', 'trans'], SENT = ['ctx', 'gap', 'order', 'trans'];
+  W.noteAnswer = (w, kind, ok, said, gap) => {
+    if (!NOTED.includes(kind)) return; const sent = SENT.includes(kind), ref = w.gid || W.enKey(w.en), id = 'm' + hash([kind, ref, sent ? w.ex : ''].join('|')), old = S.mistakes.find(m => m.id === id);
+    if (ok) { if (old && !old.done) old.done = Date.now(); return; }
+    const ans = kind === 'gap' ? gap.ans : kind === 'order' || kind === 'trans' ? w.ex : kind === 'mean' || kind === 'typeVi' ? w.vi : w.en;
+    const m = W.tidyMistake({ id, kind, word: w.gid ? '' : w.id && W.word(w.id) ? w.id : '', gram: w.gid || '', en: w.en, vi: w.vi, formula: w.formula, ex: sent ? w.ex : '', exVi: sent ? w.exVi : '', gap: gap ? gap.text : '', ans, said: said || '', n: (old ? old.n : 0) + 1, last: Date.now(), done: 0 });
+    if (old) Object.assign(old, m); else S.mistakes.push(m);
+    // Giữ 300 câu: bỏ câu đã sửa được trước, rồi tới câu cũ nhất
+    if (S.mistakes.length > 300) { const l = [...S.mistakes].sort((a, b) => !a.done - !b.done || a.last - b.last), drop = new Set(l.slice(0, S.mistakes.length - 300)); S.mistakes = S.mistakes.filter(x => !drop.has(x)); }
   };
   // ---------- Xu ----------
   const CAP = 400;

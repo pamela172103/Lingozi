@@ -15,8 +15,9 @@
     frame(null, H`<p class="hint" role="status">Đang tải…</p>`); const r = await W.api(`${API}?kind=grammar&page=${page}&pageSize=${SIZE}`); if (!here()) return;
     if (!r.ok) return retry(root, 'Không tải được ngữ pháp', () => W.go(location.hash.slice(1)));
     const { items, totalCount: n } = r.data, pages = Math.max(1, Math.ceil(n / SIZE)); if (!items.length && page > 1) return W.go('/nguphap?trang=' + pages);
-    frame(n, items.length ? H`<ul class="glist">${items.map(g => H`<li><a href="#/nguphap/${g.id}"><b>${g.term}</b><code>${g.formula}</code>${g.meaning ? H`<span>${g.meaning}</span>` : ''}</a></li>`)}</ul>${pages > 1 ? H`<nav class="btns mid" aria-label="Phân trang">${page > 1 ? H`<a class="btn small" href="#/nguphap?trang=${page - 1}">Trước</a>` : ''}<span>Trang ${page} / ${pages}</span>${page < pages ? H`<a class="btn small" href="#/nguphap?trang=${page + 1}">Sau</a>` : ''}</nav>` : ''}`
+    frame(n, items.length ? H`<div id="gbox"></div><ul class="glist">${items.map(g => H`<li><a href="#/nguphap/${g.id}"><b>${g.term}</b>${W.gram(g.id) ? W.lvDots(W.gram(g.id).lv) : ''}<code>${g.formula}</code>${g.meaning ? H`<span>${g.meaning}</span>` : ''}</a></li>`)}</ul>${pages > 1 ? H`<nav class="btns mid" aria-label="Phân trang">${page > 1 ? H`<a class="btn small" href="#/nguphap?trang=${page - 1}">Trước</a>` : ''}<span>Trang ${page} / ${pages}</span>${page < pages ? H`<a class="btn small" href="#/nguphap?trang=${page + 1}">Sau</a>` : ''}</nav>` : ''}`
       : H`<div class="emptybox"><b>Chưa có ngữ pháp nào</b><p>Cấu trúc ngữ pháp bạn lưu sẽ xuất hiện ở đây.</p><div class="btns"><a class="btn main" href="#/nguphap/them">Thêm ngữ pháp đầu tiên</a></div></div>`);
+    if (items.length) W.grammarBox($q(root, '#gbox'));
   }, 'grammar');
 
   // ---------- Xem một mục ----------
@@ -25,10 +26,11 @@
     const here = open(), g = await load(root, id, here); if (!g) return;
     W.put(root, H`<section class="page gview"><div class="phead"><div><a class="up" href="#/nguphap">${ic('back')} Ngữ pháp</a><h1>${g.term}</h1></div><div class="btns"><a class="btn main" href="#/nguphap/${id}/sua">${ic('edit')} Sửa</a><button class="btn quiet" id="gd">Xóa</button></div></div>
       <h2>Công thức</h2><p class="formula" lang="en">${g.formula}</p>${g.meaning ? H`<h2>Ý nghĩa</h2><p class="pre">${g.meaning}</p>` : ''}
-      ${g.examples.length ? H`<h2>Ví dụ</h2>${g.examples.map(e => H`<p class="exbox"><span lang="en">${e.text}</span> ${W.sayBtn(e.text)}${e.translation ? H`<br><em>${e.translation}</em>` : ''}</p>`)}` : ''}${g.note ? H`<h2>Ghi chú</h2><p class="pre">${g.note}</p>` : ''}
+      ${g.examples.length ? H`<h2>Ví dụ</h2>${g.examples.map(e => H`<p class="exbox"><span lang="en">${e.text}</span> ${W.sayBtn(e.text)}${e.translation ? H`<br><em>${e.translation}</em>` : ''}</p>`)}` : ''}${g.note ? H`<h2>Ghi chú</h2><p class="pre">${g.note}</p>` : ''}<div id="glink"></div>
       <p class="hint">Tạo ${day(g.createdAt)}, sửa ${day(g.updatedAt)}</p></section>`);
+    W.linkWords($q(root, '#glink'), g);
     $q(root, '#gd').onclick = () => W.ask(`Xóa “${g.term}”?`, 'Hành động này không thể hoàn tác.', 'Xóa', async () => {
-      const r = await W.api(`${API}/${id}`, 'DELETE'); if (!r.ok && r.status !== 404) return W.note('Không xóa được. Vui lòng thử lại.', 'no'); W.note(r.ok ? 'Đã xóa' : 'Mục này không còn tồn tại.', r.ok ? 'yes' : ''); if (here()) W.go('/nguphap');
+      const r = await W.api(`${API}/${id}`, 'DELETE'); if (!r.ok && r.status !== 404) return W.note('Không xóa được. Vui lòng thử lại.', 'no'); W.dropGrammar(id); W.grammarChanged(); W.note(r.ok ? 'Đã xóa' : 'Mục này không còn tồn tại.', r.ok ? 'yes' : ''); if (here()) W.go('/nguphap');
     });
   }, 'grammar');
 
@@ -59,7 +61,7 @@
       if (sending) return; sending = true; const b = $r('#gs'), was = b.textContent; b.disabled = true; b.textContent = 'Đang lưu'; say();
       const body = { kind: 'grammar', term: v.term, formula: v.formula, meaning: v.meaning, note: v.note, examples: v.examples.filter(e => e.text.trim() || e.translation.trim()), ...(saved ? { version } : { clientRequestId: reqId }) };
       const r = await W.api(saved ? `${API}/${saved.id}` : API, saved ? 'PUT' : 'POST', body); sending = false; if (!b.isConnected) return; b.disabled = false; b.textContent = was;
-      if (r.ok) { W.note(saved ? 'Đã lưu thay đổi' : 'Đã lưu', 'yes'); return leave('/nguphap/' + r.data.id); }
+      if (r.ok) { W.grammarChanged(); W.note(saved ? 'Đã lưu thay đổi' : 'Đã lưu', 'yes'); return leave('/nguphap/' + r.data.id); }
       if (r.status === 409 && r.data && r.data.current) { const now = r.data.current, typed = v; say(H`<b>Mục này vừa được sửa ở nơi khác.</b> <button type="button" class="btn small" id="gl">Tải bản mới nhất</button>`); $r('#gl').onclick = () => { v = JSON.parse(start); editing = null; form(root, now, now.version); W.put($q(root, '#gm'), H`<details class="warnbox" open><summary>Nội dung bạn vừa nhập</summary><p class="pre">${[typed.term, typed.formula, typed.meaning, ...typed.examples.map(e => e.text + (e.translation ? ' (' + e.translation + ')' : '')), typed.note].filter(Boolean).join('\n')}</p></details>`); }; return; }
       if (r.status === 400 && r.data && r.data.errors) { for (const k in r.data.errors) if (k in MAX && $r(`#g-${k}-e`)) error(k, 'Vui lòng kiểm tra lại ô này.'); return say('Vui lòng kiểm tra lại thông tin đã nhập.'); }
       say(r.status === 422 ? 'Bạn đã đạt giới hạn 10.000 mục.' : r.status === 404 ? 'Mục này không còn tồn tại.' : r.status === 401 ? 'Phiên đăng nhập đã hết. Hãy đăng nhập lại ở tab khác rồi bấm Lưu.' : 'Mất kết nối. Nội dung vẫn còn ở đây, hãy thử lại.');

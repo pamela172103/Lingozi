@@ -2,7 +2,7 @@
 
 - Mục tiêu: kiểm tra dictionaryapi.dev và MyMemory; khi kho có sẵn và các API không có từ, gợi ý nghĩa và ví dụ người học khác đã lưu bằng danh sách xổ xuống.
 - Nhánh và commit nền: `claude/peaceful-dirac-35fhcz`, từ `3575ce7` (phiên 2026-12-26 · 06, đã gộp vào `main`).
-- Status: xong trên nhánh, chưa gộp vào `main`.
+- Status: đã gộp vào `main` theo yêu cầu (`5824498`).
 
 ## Kết quả
 
@@ -21,7 +21,6 @@
 
 - Chủ dự án quyết định: có cho người học tắt việc chia sẻ từ của mình không; có ưu tiên phiên âm và ví dụ Scandict trước dictionaryapi.dev không.
 - Chưa có bước duyệt nội dung: nghĩa sai của một người vẫn được gợi ý.
-- Gộp vào `main` khi chủ dự án đồng ý.
 
 ## Bàn giao
 

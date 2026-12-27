@@ -12,6 +12,10 @@ namespace Lingozi.Study;
 public sealed class StudyStore(MongoStorage storage, IWordExport library, TimeProvider clock) : IAccountData
 {
     private const int RememberedRequests = 20;
+    private const int SharedRows = 60;
+
+    /// <summary>Compares words without upper and lower case but with accents. The index and the query must both use it.</summary>
+    private static readonly Collation TermCollation = new("en", strength: CollationStrength.Secondary);
 
     private IMongoCollection<ProfileDocument> Profiles => storage.Database.GetCollection<ProfileDocument>("studyProfiles");
     private IMongoCollection<SetDocument> Sets => storage.Database.GetCollection<SetDocument>("studySets");
@@ -22,6 +26,25 @@ public sealed class StudyStore(MongoStorage storage, IWordExport library, TimePr
         await Sets.Indexes.CreateOneAsync(new CreateIndexModel<SetDocument>(Builders<SetDocument>.IndexKeys.Ascending(s => s.UserId)), cancellationToken: ct);
         await Words.Indexes.CreateOneAsync(new CreateIndexModel<WordDocument>(
             Builders<WordDocument>.IndexKeys.Ascending(w => w.UserId).Ascending(w => w.Data.Set)), cancellationToken: ct);
+        await Words.Indexes.CreateOneAsync(new CreateIndexModel<WordDocument>(
+            Builders<WordDocument>.IndexKeys.Ascending(w => w.Data.En).Descending(w => w.Data.Created),
+            new CreateIndexOptions { Name = "term", Collation = TermCollation }), cancellationToken: ct);
+    }
+
+    /// <summary>Meanings and examples that other learners saved for this word. <paramref name="mayShare"/> leaves out accounts, such as blocked ones.</summary>
+    public async Task<SharedWords> SharedAsync(Guid userId, string? term, Func<Guid, CancellationToken, Task<bool>> mayShare, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(mayShare);
+        var key = string.Join(' ', (term ?? "").Replace('\u2019', '\'').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (key.Length is 0 or > StudyRules.TermMax) return SharedWords.None;
+
+        string[] spellings = [key, key.Replace('\'', '\u2019')];
+        var saved = await Words.Find(w => spellings.Contains(w.Data.En) && w.UserId != userId, new FindOptions { Collation = TermCollation })
+            .SortByDescending(w => w.Data.Created).Limit(SharedRows).ToListAsync(ct);
+        var users = saved.Select(w => w.UserId).Distinct().ToList();
+        var allowed = await Task.WhenAll(users.Select(id => mayShare(id, ct)));
+        var sharing = users.Where((_, i) => allowed[i]).ToHashSet();
+        return SharedWordRules.Choose([.. saved.Where(w => sharing.Contains(w.UserId)).Select(w => (w.UserId, w.Data))]);
     }
 
     /// <summary>The account's data, or null when it is still at <paramref name="since"/>. The first call copies the words of the earlier library.</summary>

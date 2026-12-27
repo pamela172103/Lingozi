@@ -99,3 +99,9 @@ Chủ dự án chọn dữ liệu `@langle/en-vi` cho nghĩa ngắn; Scandict v�
 ## Bổ sung 2026-12-26 — ưu tiên phiên âm theo giọng người học chọn
 
 Theo yêu cầu chủ dự án, người học chọn Anh Anh hoặc Anh Mỹ cho cả giọng đọc và phiên âm; chỉ dùng bản còn lại khi thiếu bản đã chọn, và form báo rõ điều đó. API trả `ipa` (Anh Anh khi nguồn có) cùng `americanIpa`; web chọn theo cài đặt. Hiện chỉ provider `scandict` cung cấp `americanIpa`. Trạng thái của ADR và mặc định `none` không đổi.
+
+## Bổ sung 2026-12-27 — kiểm tra nguồn ngoài và gợi ý từ người học khác
+
+Gọi thật ngày 2026-12-27: `dictionaryapi.dev` trả dữ liệu cho 111/112 từ thông dụng (0,2–0,5 giây), phiên âm ghi rõ Anh Anh cho 64 từ và Anh Mỹ cho 104 từ; một số phiên âm bị cụt (`environment` → `/-mɪnt/`, `believe` → `/bi-/`) hoặc quá chi tiết (`tomato`). MyMemory dịch được (0,6–1,2 giây) nhưng 6/17 lượt báo hết lượt miễn phí trong ngày từ mạng dùng chung.
+
+Theo yêu cầu chủ dự án, khi kho có sẵn và các nguồn trên không có nghĩa hoặc ví dụ, form gợi ý bản người học khác đã lưu (`GET /api/study/shared`). Không kèm người lưu, không có ghi chú, bỏ tài khoản bị khóa và nội dung giống thông tin liên hệ. Nghĩa chỉ do máy dịch vẫn được coi là "không có trong từ điển". Chưa có duyệt nội dung và chưa có lựa chọn không chia sẻ.

@@ -74,8 +74,9 @@
     scrollTo(0, keep === true ? y : 0);
   };
   W.refresh = () => { if (!document.body.classList.contains('bare') && !document.body.classList.contains('oldgame')) render(true); };
-  addEventListener('hashchange', () => { const d = document.getElementById('w-dlg'); if (d.open) d.close(); W.leaveOld(); render(); });
-  W.start = () => { document.querySelectorAll('[data-ic]').forEach(e => W.put(e, ic(e.dataset.ic))); render(); };
+  let ready = false; // chưa có dữ liệu tài khoản thì chưa vẽ trang: W.start vẽ lại và làm mất chữ vừa gõ
+  addEventListener('hashchange', () => { if (!ready) return; const d = document.getElementById('w-dlg'); if (d.open) d.close(); W.leaveOld(); render(); });
+  W.start = () => { document.querySelectorAll('[data-ic]').forEach(e => W.put(e, ic(e.dataset.ic))); ready = true; render(); };
   // Màu theo giao diện đã mua, sáng/tối theo cài đặt
   W.THEMES = [['th-sun', 'Nắng vàng', '#f6b52e', '#2d1b3d', 0], ['th-sea', 'Biển xanh', '#0f71a6', '#ffffff', 300], ['th-leaf', 'Lá non', '#4cb96b', '#10301b', 300], ['th-rose', 'Hoa đào', '#f58ba5', '#3c1020', 500], ['th-plum', 'Nho tím', '#6f42b8', '#ffffff', 500], ['th-tet', 'Tết đỏ', '#c02624', '#fff4d6', 800]];
   W.look = () => {

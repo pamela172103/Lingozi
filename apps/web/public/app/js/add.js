@@ -32,14 +32,35 @@
     const F = [['vi', 'Nghĩa tiếng Việt', 'bắt buộc'], ['ipa', 'Phiên âm', ''], ['ex', 'Câu ví dụ', ''], ['exVi', 'Dịch câu ví dụ', ''], ['note', 'Ghi chú', ''], ['pic', 'Hình (emoji)', '']];
     W.put(box, H`<form id="one" class="oneform"><div class="bigin"><label for="in-en">Từ hoặc cụm từ tiếng Anh</label><div class="inrow"><input id="in-en" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80" placeholder="Ví dụ: borrow">${W.sayBtn('', 'hide')}</div><div id="sug" role="listbox" hidden></div><p id="look" role="status"></p></div>
       <div class="srow accent"><span>Giọng đọc, phiên âm</span>${W.accentRow()}</div>
-      <div class="grid2">${F.map(([k, l, h]) => H`<label class="fld" for="in-${k}"><span>${l}${h ? H` <em>${h}</em>` : ''}</span><input id="in-${k}" autocomplete="off" maxlength="400">${k === 'vi' ? H`<div class="alts" id="alts"></div>` : ''}</label>`)}
+      <div class="grid2">${F.map(([k, l, h]) => H`<div class="fw"><label class="fld" for="in-${k}"><span>${l}${h ? H` <em>${h}</em>` : ''}</span><input id="in-${k}" autocomplete="off" maxlength="400">${k === 'vi' ? H`<div class="alts" id="alts"></div>` : ''}</label>${k === 'vi' || k === 'ex' ? H`<div id="ot-${k}"></div>` : ''}</div>`)}
       <label class="fld" for="in-pos"><span>Loại từ</span><select id="in-pos"><option value="">Chưa chọn</option>${Object.entries(W.POS_VI).map(([k, v]) => H`<option value="${k}">${v}</option>`)}</select></label></div>
-      <div class="btns"><button class="btn main" type="submit">Lưu, nhập từ tiếp</button><button class="btn" type="button" id="again">Tự điền lại</button></div></form><p class="hint">Nghĩa ngắn từ <a href="https://www.npmjs.com/package/@langle/en-vi" rel="noreferrer" target="_blank">Langle</a> (Wiktionary và nghĩa do AI viết), giấy phép <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noreferrer" target="_blank">CC BY-SA 4.0</a>. Các nguồn khác: Scandict, dictionaryapi.dev, MyMemory.</p><div id="recent"></div>`);
+      <div class="btns"><button class="btn main" type="submit">Lưu, nhập từ tiếp</button><button class="btn" type="button" id="again">Tự điền lại</button></div></form><p class="hint">Nghĩa ngắn từ <a href="https://www.npmjs.com/package/@langle/en-vi" rel="noreferrer" target="_blank">Langle</a> (Wiktionary và nghĩa do AI viết), giấy phép <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noreferrer" target="_blank">CC BY-SA 4.0</a>. Các nguồn khác: Scandict, dictionaryapi.dev, MyMemory. Từ nào các nguồn này không có thì gợi ý nghĩa và ví dụ người học khác đã lưu, không kèm tên người lưu; từ bạn lưu cũng được gợi ý như vậy. Ghi chú luôn là của riêng bạn.</p><div id="recent"></div>`);
     const en = $q(box, '#in-en'), look = $q(box, '#look'), sug = $q(box, '#sug'), say = $q(box, '.say'), inp = Object.fromEntries([...F.map(f => f[0]), 'pos'].map(k => [k, $q(box, '#in-' + k)]));
     let mine = new Set(), timer = 0, turn = 0, filled = '', hot = -1;
     Object.entries(inp).forEach(([k, i]) => { i.oninput = () => { i.value ? mine.add(k) : mine.delete(k); i.classList.remove('auto'); }; });
     const alts = l => { const b = $q(box, '#alts'); W.put(b, (l || []).length > 1 ? H`<em>Nghĩa khác:</em> ${l.map(a => H`<button type="button">${a}</button>`)}` : ''); b.onclick = e => { const x = e.target.closest('button'); if (!x) return; e.preventDefault(); inp.vi.value = x.textContent; inp.vi.classList.remove('auto'); mine.add('vi'); }; };
-    const clearAuto = () => { alts(); return Object.entries(inp).forEach(([k, i]) => { if (!mine.has(k)) { i.value = ''; i.classList.remove('auto'); } }); };
+    // Danh sách xổ xuống: nghĩa hoặc câu ví dụ người học khác đã lưu. Mở bằng nút, khi vào ô còn trống, hoặc phím mũi tên xuống.
+    const others = (k, l, choose) => {
+      const b = $q(box, '#ot-' + k), i = inp[k]; i.onfocus = i.onblur = i.onkeydown = null; ['role', 'aria-expanded', 'aria-controls'].forEach(a => i.removeAttribute(a));
+      W.put(b, l.length ? H`<button type="button" class="otb" tabindex="-1">Người học khác đã lưu (${l.length})</button><div class="otl" id="otl-${k}" role="listbox" aria-label="Người học khác đã lưu" hidden>${l.map((x, n) => H`<button type="button" role="option" tabindex="-1" data-n="${n}"><b>${x.text}</b><span>${k === 'vi' ? W.POS_VI[x.pos] || '' : x.translation || ''}</span></button>`)}</div>` : '');
+      if (!l.length) return; const list = $q(b, '.otl'); let at = -1;
+      const mark = n => { at = n; [...list.children].forEach((x, j) => { x.classList.toggle('hot', j === n); x.setAttribute('aria-selected', j === n); if (j === n) x.scrollIntoView({ block: 'nearest' }); }); };
+      const open = on => { list.hidden = !on; i.setAttribute('aria-expanded', on); mark(-1); }, take = n => { choose(l[n]); open(false); };
+      i.setAttribute('role', 'combobox'); i.setAttribute('aria-controls', list.id); open(document.activeElement === i && !i.value);
+      i.onfocus = () => { if (!i.value) open(true); }; i.onblur = () => open(false);
+      b.onpointerdown = b.onmousedown = e => e.preventDefault(); // giữ con trỏ ở ô để danh sách không đóng giữa cú bấm
+      b.onclick = e => { e.preventDefault(); const x = e.target.closest('[data-n]'); if (x) return take(+x.dataset.n); if (!e.target.closest('.otb')) return; const on = list.hidden; i.focus(); open(on); if (on) list.scrollIntoView({ block: 'nearest' }); };
+      i.onkeydown = e => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (list.hidden) open(true); mark((at + (e.key === 'ArrowDown' ? 1 : at < 0 ? 0 : -1) + l.length) % l.length); }
+        else if (e.key === 'Enter' && !list.hidden && at >= 0) { e.preventDefault(); take(at); } else if (e.key === 'Escape') open(false);
+      };
+    };
+    const set = (k, v) => { inp[k].value = v || ''; inp[k].classList.remove('auto'); v ? mine.add(k) : mine.delete(k); };
+    const offer = o => {
+      others('vi', o.vi, x => { set('vi', x.text); if (x.pos && W.POS_VI[x.pos] && !mine.has('pos')) set('pos', x.pos); });
+      others('ex', o.ex, x => { set('ex', x.text); set('exVi', x.translation); });
+    };
+    const clearAuto = () => { alts(); offer({ vi: [], ex: [] }); return Object.entries(inp).forEach(([k, i]) => { if (!mine.has(k)) { i.value = ''; i.classList.remove('auto'); } }); };
     const fill = async force => {
       const v = en.value.trim(); clearTimeout(timer); if (!v || (!force && W.enKey(v) === filled)) return; filled = W.enKey(v);
       const my = ++turn; say.dataset.say = v; say.classList.remove('hide'); clearAuto();
@@ -52,6 +73,8 @@
       look.textContent = twin ? `Bộ này đã có “${twin.en}: ${twin.vi}”. Hãy nhập từ khác hoặc chọn bộ khác.` : r.fail === 'off' ? 'Đang tắt tra mạng hoặc mất mạng, bạn tự gõ nghĩa nhé.' : r.fail === 'none' ? 'Không tìm thấy từ này. Kiểm tra chính tả hoặc tự gõ nghĩa.' : r.fail ? 'Chưa tra được đủ, bạn điền phần còn thiếu nhé.' : r.from !== 'local' ? 'Đã điền từ từ điển mạng. Xem lại nghĩa trước khi lưu, máy dịch có thể sai.' : 'Đã điền sẵn từ kho của web.';
       if (r.other) look.textContent += ` Chưa có phiên âm ${W.S.cfg.accent === 'en-GB' ? 'Anh Anh' : 'Anh Mỹ'} cho từ này, đang dùng bản khác.`;
       if (other) look.textContent += ` Từ này cũng có trong bộ “${W.set(other.set).name}”.`;
+      const o = await W.shared(v, r); if (my !== turn || !box.isConnected) return; offer(o);
+      if (o.vi.length || o.ex.length) look.textContent += ` Người học khác đã lưu ${o.vi.length && o.ex.length ? 'nghĩa và ví dụ' : o.vi.length ? 'nghĩa' : 'ví dụ'} cho từ này, bạn chọn ở ô bên dưới.`;
     };
     const closeSug = () => { sug.hidden = true; hot = -1; };
     en.oninput = () => {

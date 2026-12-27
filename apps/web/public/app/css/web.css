@@ -130,6 +130,8 @@ p .icb,.qbig .icb{vertical-align:middle}
 .fld{display:block}.fld>span{display:block;font-weight:700;margin-bottom:4px}.fld em{color:var(--ink2);font-weight:500;font-size:15px}
 .alts:not(:empty){margin-top:6px;line-height:2.2}.alts button{background:var(--s1);border-radius:10px;padding:4px 12px;margin-right:6px;font-weight:600;line-height:1.5}
 .fld+.fld:not(.grid2 *){margin-top:12px}
+.fw{position:relative}.otb{margin-top:6px;min-height:44px;padding:4px 14px;background:var(--s1);border-radius:10px;font-weight:600}.otb::after{content:" ▾"}
+.otl{scroll-margin:90px 0;position:absolute;left:0;right:0;z-index:8;margin-top:4px;max-height:280px;overflow:auto;background:var(--bg);color:var(--ink);border-radius:14px;box-shadow:0 10px 30px #1b122650}.otl button{display:block;width:100%;min-height:46px;padding:10px 16px;text-align:left}.otl span{display:block;color:var(--ink2);font-weight:500}.otl .hot,.otl button:hover{background:var(--s1)}
 input.auto{background:var(--okbg);border-color:#0000}
 .chk{display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
 .dropz{position:relative;border:3px dashed var(--s2);border-radius:22px;padding:36px 20px;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;text-align:center}.dropz p{flex-basis:100%;color:var(--ink2)}.dropz.over{border-color:var(--link);background:var(--s1)}

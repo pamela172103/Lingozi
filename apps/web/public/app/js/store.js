@@ -133,13 +133,20 @@ const W = {};
   };
   W.translate = async (...a) => (await ask(...a)).v;
   // Từ điển của Lingozi (Langle, Scandict): nghĩa ngắn, loại từ, phiên âm, câu ví dụ có dịch
+  // Người học khác đã lưu gì cho từ này; chỉ hỏi phần mà các từ điển không có
+  W.shared = async (en, r) => {
+    const vi = !r.vi || r.mt, ex = !r.ex; if ((!vi && !ex) || !S.cfg.online || !navigator.onLine) return { vi: [], ex: [] };
+    const d = await get('/api/study/shared?' + new URLSearchParams({ term: W.enKey(en) })).catch(() => null) || {};
+    return { vi: vi ? d.meanings || [] : [], ex: ex ? d.examples || [] : [] };
+  };
   const POS_OLD = { 'Danh từ': 'noun', 'Động từ': 'verb', 'Tính từ': 'adjective', 'Trạng từ': 'adverb', 'Giới từ': 'preposition', 'Liên từ': 'conjunction', 'Thán từ': 'interjection', 'Cụm từ': 'phrase' };
   const lingozi = async k => {
     const d = await get('/api/library/suggestions?' + new URLSearchParams({ kind: 'word', term: k })), l = ((d && d.meanings) || []).filter(m => m.source !== 'own'), e = ((d && d.examples) || []).find(x => x.translation && x.text.length < 160);
     const gb = (d && d.ipa && d.ipa.value) || '', us = (d && d.americanIpa) || '', m = l[0] || { text: '' };
     return l.length || gb || us ? { vi: m.text, pos: POS_OLD[m.partOfSpeech] || '', alts: [...new Set(l.map(m => m.text))].slice(0, 6), gb, us, ex: e ? e.text : '', exVi: e ? e.translation : '' } : null;
   };
-  // Trả về {en, ipa, pos, vi, ex, exVi, pic, from, fail, other}. Lấy trong máy trước, thiếu mới hỏi mạng.
+  // Trả về {en, ipa, pos, vi, ex, exVi, pic, from, fail, other, mt}; mt = không từ điển nào có nghĩa, chỉ có máy dịch.
+  // Lấy trong máy trước, thiếu mới hỏi mạng.
   // Phiên âm theo giọng trong Cài đặt; other = không có đúng giọng đó nên dùng tạm bản khác. Kho trong máy ghi giọng Anh Mỹ.
   W.lookup = async (en, wantEx = true) => {
     const k = W.enKey(en); if (!k) return null;
@@ -168,13 +175,13 @@ const W = {};
       const word = new RegExp('\\b' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\w*\\b', 'i');
       if (!out.ex && wantEx) out.ex = (ms.flatMap(m => m.definitions.map(x => x.example)).filter(x => x && x.length > 14 && x.length < 100 && !/;/.test(x) && word.test(x))[0]) || '';
     }
-    if (jobs[1].status === 'rejected') out.fail = 'net'; else if (jobs[1].value) { out.vi = jobs[1].value.v.replace(/[.。]$/, '').toLowerCase(); out.alts = jobs[1].value.alts; }
+    if (jobs[1].status === 'rejected') out.fail = 'net'; else if (jobs[1].value) { out.mt = !!jobs[1].value.v; out.vi = jobs[1].value.v.replace(/[.。]$/, '').toLowerCase(); out.alts = jobs[1].value.alts; }
     if (jobs[0].status === 'rejected' && !L) out.fail = 'net';
     if (out.ex && !out.exVi) { try { out.exVi = await W.translate(out.ex); } catch (e) { /* câu dịch có thể tự gõ */ } }
     if (!d && !out.vi && !out.fail) out.fail = 'none';
     if (!out.from && (out.vi || out.ipa)) out.from = 'net';
     done();
-    if (!out.fail && out.vi && !(whole && jobs[0].status === 'rejected')) { S.cache[ck] = { ipa: out.ipa, pos: out.pos, vi: out.vi, ex: out.ex, exVi: out.exVi, alts: out.alts, other: out.other }; const ks = Object.keys(S.cache); if (ks.length > 400) ks.slice(0, 100).forEach(x => delete S.cache[x]); W.save(); }
+    if (!out.fail && out.vi && !(whole && jobs[0].status === 'rejected')) { S.cache[ck] = { ipa: out.ipa, pos: out.pos, vi: out.vi, ex: out.ex, exVi: out.exVi, alts: out.alts, other: out.other, mt: out.mt }; const ks = Object.keys(S.cache); if (ks.length > 400) ks.slice(0, 100).forEach(x => delete S.cache[x]); W.save(); }
     return out;
   };
 }

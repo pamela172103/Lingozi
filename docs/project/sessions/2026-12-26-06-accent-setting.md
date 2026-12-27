@@ -2,7 +2,7 @@
 
 - Mục tiêu: người học chọn một giọng; giọng đọc và phiên âm ưu tiên giọng đó, không có mới lấy giọng còn lại.
 - Nhánh và commit nền: `claude/peaceful-dirac-35fhcz`, từ `4547eb5` (phiên 05, đã gộp vào `main`).
-- Status: xong trên nhánh, chưa gộp vào `main`.
+- Status: đã gộp vào `main` theo yêu cầu (`3575ce7`).
 
 ## Kết quả
 
@@ -25,7 +25,7 @@
 
 ## Việc còn lại và vướng mắc
 
-- Gộp vào `main` khi chủ dự án đồng ý.
+- Chủ dự án nghe thử hai giọng trên thiết bị thật.
 
 ## Bàn giao
 

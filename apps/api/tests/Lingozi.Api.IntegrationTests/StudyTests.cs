@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text.Json;
+using Lingozi.Mongo;
+using Microsoft.Extensions.DependencyInjection;
+using MongoDB.Bson;
 
 namespace Lingozi.Api.IntegrationTests;
 
@@ -74,6 +77,60 @@ public sealed class StudyTests(MongoApiFactory factory) : IClassFixture<MongoApi
         Assert.Single((await LoadAsync(other)).GetProperty("words").EnumerateArray());
         Assert.Equal(2, (await LoadAsync(me)).GetProperty("words").GetArrayLength());
         await RefusedAsync(other, Changes(me, 2), HttpStatusCode.Forbidden, "ERR-STUDY-403-01");
+    }
+
+    [Fact]
+    public async Task OtherLearnersSeeMeaningsAndExamplesButNotWhoSavedThem()
+    {
+        var term = "zz" + Guid.NewGuid().ToString("N")[..12];
+        async Task<SignedInClient> LearnerAsync(params Dictionary<string, object?>[] words)
+        {
+            var learner = await SignedInClient.CreateWithAnyCodeAsync(factory);
+            using var saved = await SaveAsync(learner, Changes(learner, 1, ("sets", new[] { Set() }), ("words", words)));
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+            return learner;
+        }
+
+        Dictionary<string, object?> Shared(string id, string en, string vi, string ex, string exVi, string note = "") =>
+            new(Word(id, en: en, vi: vi)) { ["ex"] = ex, ["exVi"] = exVi, ["note"] = note };
+
+        async Task<JsonElement> ReadAsync(SignedInClient learner, string word)
+        {
+            using var response = await learner.SendAsync(HttpMethod.Get, "/api/study/shared?term=" + Uri.EscapeDataString(word), null);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return await response.JsonAsync();
+        }
+
+        static string?[] Texts(JsonElement body, string name) => [.. body.GetProperty(name).EnumerateArray().Select(m => m.GetProperty("text").GetString())];
+
+        using var first = await LearnerAsync(
+            Shared("a", term, "nghĩa hiếm", "Call me at 0912 345 678.", "Gọi tôi."), Shared("b", term, "nghĩa hay dùng", "A good example.", "Một ví dụ hay.", "ghi chú riêng"));
+        using var second = await LearnerAsync(
+            Shared("a", term.ToUpperInvariant(), "Nghĩa hay dùng", "", ""), Shared("b", term, "hỏi ai@example.com", "", ""), Shared("c", term + "s", "từ khác", "", ""));
+        using var me = await LearnerAsync(Shared("a", term, "nghĩa của tôi", "", ""));
+
+        var shared = await ReadAsync(me, $"  {term} ");
+        var meanings = Texts(shared, "meanings");
+        Assert.Equal("nghĩa hay dùng", meanings[0], ignoreCase: true);
+        Assert.Equal("nghĩa hiếm", Assert.Single(meanings[1..]));
+        Assert.Equal("verb", shared.GetProperty("meanings")[0].GetProperty("pos").GetString());
+        var example = Assert.Single(shared.GetProperty("examples").EnumerateArray());
+        Assert.Equal("A good example.", example.GetProperty("text").GetString());
+        Assert.Equal("Một ví dụ hay.", example.GetProperty("translation").GetString());
+        var raw = shared.GetRawText();
+        Assert.DoesNotContain("ghi chú riêng", raw, StringComparison.Ordinal);
+        Assert.DoesNotContain(first.UserId.ToString(), raw, StringComparison.OrdinalIgnoreCase);
+
+        Assert.Empty(Texts(await ReadAsync(me, " "), "meanings"));
+        Assert.Empty(Texts(await ReadAsync(me, ".*"), "meanings"));
+
+        // Nothing of a blocked account is offered.
+        await factory.Services.GetRequiredService<MongoStorage>().Database.GetCollection<BsonDocument>("users").UpdateOneAsync(
+            new BsonDocument("_id", new BsonBinaryData(first.UserId, GuidRepresentation.Standard)),
+            new BsonDocument("$set", new BsonDocument("BlockedAt", DateTime.UtcNow)), cancellationToken: TestContext.Current.CancellationToken);
+        shared = await ReadAsync(me, term);
+        Assert.Equal("Nghĩa hay dùng", Assert.Single(Texts(shared, "meanings")));
+        Assert.Empty(Texts(shared, "examples"));
     }
 
     [Fact]

@@ -1,8 +1,8 @@
 # Trạng thái dự án Lingozi
 
-- Cập nhật: 2026-12-26.
+- Cập nhật: 2026-12-27.
 - Giai đoạn: **Vòng 1 — Lưu được kiến thức của riêng mình** (2026-11-08 → 2026-11-21), đang ở bước ② Thiết kế. Vòng 0 xong phần việc. Xem [lộ trình](../product/roadmap.md) §5.
-- Phiên gần nhất: [Chọn giọng Anh Anh hoặc Anh Mỹ](sessions/2026-12-26-06-accent-setting.md).
+- Phiên gần nhất: [Gợi ý từ người học khác](sessions/2026-12-27-01-shared-words.md).
 - Đã đọc và gộp 4 commit từ `origin/work` vào `main` theo fast-forward, tới `61514e0`. Bàn giao phiên 05 được lưu cùng commit tài liệu tiếp theo; tra bằng `git log -- docs/project/`.
 
 ## Đã hoàn thành
@@ -75,6 +75,8 @@
 - Phiên 2026-12-26 · 05: sửa nhãn "Đã khóa" hiện sai với tài khoản cũ. Phiên 04 đã gộp vào `main`.
 
 - Phiên 2026-12-26 · 06: chọn giọng Anh Anh hoặc Anh Mỹ cho giọng đọc và phiên âm. Phiên 05 đã gộp vào `main`.
+
+- Phiên 2026-12-27 · 01: từ không có trong từ điển thì gợi ý nghĩa và ví dụ người học khác đã lưu. Phiên 2026-12-26 · 06 đã gộp vào `main`.
 
 ## Hiện trạng các phần
 

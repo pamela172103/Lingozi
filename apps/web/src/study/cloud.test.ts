@@ -36,6 +36,13 @@ const state = (
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 describe("two devices change the same account", () => {
+  it("keeps empty folders created concurrently on two devices", () => {
+    const base = state([], { folders: [] });
+    const mine = state([], { folders: ["Học tập"] });
+    const theirs = state([], { folders: ["Đời sống"] });
+    expect(plain(W.mergeAll(base, mine, theirs)).profile.folders).toEqual(["Đời sống", "Học tập"]);
+  });
+
   it("keeps the words both added, and both edits of one word", () => {
     const base = state([word("a")]);
     const mine = state([word("a", { lv: 1, ok: 1 }), word("mine")]);

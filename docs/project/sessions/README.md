@@ -73,3 +73,5 @@ Thêm liên kết nhật ký mới vào danh sách này sau mỗi phiên.
 - [2026-12-26 · 06 · Chọn giọng Anh Anh hoặc Anh Mỹ](2026-12-26-06-accent-setting.md).
 - [2026-12-27 · 01 · Gợi ý từ người học khác](2026-12-27-01-shared-words.md).
 - [2026-12-27 · 02 · Luyện ngữ pháp và sổ lỗi sai](2026-12-27-02-grammar-practice.md).
+
+- [2026-12-31 · 01 · Tất cả từ và thư mục bộ từ](2026-12-31-01-word-folders.md).

@@ -42,11 +42,39 @@
   let fold = null;
   W.route(/^\/bo$/, root => {
     const fs = W.folders(); if (fold && !fs.includes(fold)) fold = null; const list = W.S.sets.filter(s => !fold || s.folder === fold).map(s => [s, W.wordsOf(s.id)]).reverse();
-    W.put(root, H`<section class="page"><div class="phead"><h1>Bộ từ của bạn</h1><div class="btns"><a class="btn main" href="#/them">${ic('plus')} Thêm từ</a><button class="btn" id="ns">Tạo bộ mới</button></div></div>
+    W.put(root, H`<section class="page"><div class="phead"><h1>Bộ từ của bạn</h1><div class="btns"><a class="btn main" href="#/them">${ic('plus')} Thêm từ</a><button class="btn" id="ns">Tạo bộ mới</button><button class="btn" id="nf">Tạo thư mục</button></div></div><a class="btn" href="#/tu">Tất cả từ (${W.S.words.length})</a>
       ${W.S.words.length ? H`<label class="search">${ic('find')}<input id="fq" placeholder="Tìm trong tất cả bộ từ" aria-label="Tìm từ"></label><ul class="wlist" id="fr"></ul>` : ''}${fs.length ? W.pickRow('f', [['', 'Tất cả'], ...fs.map(f => [f, f])], fold || '') : ''}
-      ${list.length ? H`<div class="sgrid">${list.map(x => card(...x))}</div>` : H`<div class="emptybox"><b>Chưa có bộ từ nào</b><p>Gõ từ đầu tiên của bạn, hoặc lấy một chủ đề có sẵn trong lộ trình.</p><div class="btns"><a class="btn main" href="#/them">Thêm từ mới</a><a class="btn" href="#/lotrinh">Xem lộ trình</a></div></div>`}</section>`);
-    $q(root, '#ns').onclick = () => W.editSet(null, s => W.go('/bo/' + s.id)); W.bindPick(root, (k, v) => { fold = v || null; W.go('/bo'); });
+      ${list.length ? H`<div class="sgrid">${list.map(x => card(...x))}</div>` : H`<div class="emptybox"><b>${fold ? 'Thư mục chưa có bộ từ nào' : 'Chưa có bộ từ nào'}</b><p>Gõ từ đầu tiên của bạn, hoặc lấy một chủ đề có sẵn trong lộ trình.</p><div class="btns"><a class="btn main" href="#/them">Thêm từ mới</a><a class="btn" href="#/lotrinh">Xem lộ trình</a></div></div>`}</section>`);
+    $q(root, '#nf').onclick = () => W.dialog('Tạo thư mục', H`<form id="folder-form">${W.field('folder-name', 'Tên thư mục', '', 'maxlength=40 required')}<fieldset><legend>Bộ từ trong thư mục</legend>${W.S.sets.length ? W.S.sets.map(s => H`<label class="fld"><span><input type="checkbox" name="folder-set" value="${s.id}"> ${s.name}${s.folder ? H` (${s.folder})` : ''}</span></label>`) : H`<p>Bạn có thể thêm bộ từ vào thư mục sau.</p>`}</fieldset><button class="btn main wide">Tạo thư mục</button></form>`, d => {
+      $q(d, '#folder-name').focus();
+      $q(d, '#folder-form').onsubmit = e => {
+        e.preventDefault();
+        const input = $q(d, '#folder-name'), name = input.value.trim();
+        input.setCustomValidity(!name ? 'Vui lòng nhập tên thư mục.' : W.folders().some(f => W.plain(f) === W.plain(name)) ? 'Tên thư mục đã tồn tại.' : '');
+        if (!input.reportValidity()) return;
+        W.S.folders = [...(Array.isArray(W.S.folders) ? W.S.folders : []), name];
+        d.querySelectorAll('[name="folder-set"]:checked').forEach(c => { const set = W.set(c.value); if (set) set.folder = name; });
+        W.save(); fold = name; d.close(); W.refresh();
+      };
+      $q(d, '#folder-name').oninput = e => e.target.setCustomValidity('');
+    });
+    $q(root, '#ns').onclick = () => W.editSet(null, s => { if (fold && !s.folder) { s.folder = fold; W.save(); } W.go('/bo/' + s.id); }); W.bindPick(root, (k, v) => { fold = v || null; W.go('/bo'); });
     const f = $q(root, '#fq'); if (f) f.oninput = () => { const k = W.plain(f.value); W.put($q(root, '#fr'), H`${k ? W.S.words.filter(w => W.plain(w.en).includes(k) || W.plain(w.vi).includes(k)).slice(0, 30).map(w => W.wordRow(w)) : ''}`); W.bindRows(root); };
+  }, 'sets');
+
+  W.route(/^\/tu$/, root => {
+    let limit = 100;
+    W.put(root, H`<section class="page"><div class="phead"><div><a class="up" href="#/bo">${ic('back')} Bộ từ</a><h1>Tất cả từ</h1><p>${W.S.words.length} từ trong ${W.S.sets.length} bộ từ</p></div><a class="btn main" href="#/them">${ic('plus')} Thêm từ</a></div><label class="search">${ic('find')}<input id="all-query" aria-label="Tìm trong tất cả từ" placeholder="Tìm từ hoặc nghĩa"></label><ul class="wlist" id="all-words"></ul><button class="btn wide" id="all-more">Hiện thêm</button></section>`);
+    const draw = () => {
+      const query = W.plain($q(root, '#all-query').value);
+      const words = W.S.words.filter(w => !query || W.plain(w.en).includes(query) || W.plain(w.vi).includes(query)).slice().sort((a, b) => a.en.localeCompare(b.en));
+      W.put($q(root, '#all-words'), words.length ? H`${words.slice(0, limit).map(w => H`<li data-id="${w.id}">${W.sayBtn(w.en)}<button class="wt" data-open><b lang="en">${w.en}</b><span>${w.vi}</span><small>${W.set(w.set)?.name || ''}</small></button>${W.lvDots(w.lv)}</li>`)}` : H`<li class="none">${W.S.words.length ? 'Không có từ nào khớp.' : 'Bạn chưa có từ nào. Bấm “Thêm từ” để bắt đầu.'}</li>`);
+      $q(root, '#all-more').hidden = words.length <= limit;
+      W.bindRows(root, draw);
+    };
+    $q(root, '#all-query').oninput = () => { limit = 100; draw(); };
+    $q(root, '#all-more').onclick = () => { limit += 100; draw(); };
+    draw();
   }, 'sets');
 
   const view = { q: '', f: 'all', sort: 'new' };

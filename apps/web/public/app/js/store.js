@@ -3,7 +3,7 @@ const W = {};
 {
   const DAY = 864e5;
   const fresh = () => ({
-    v: 1, sets: [], words: [], coins: 0, days: {}, freeze: 0, owned: ['th-sun', 'av-🙂'], theme: 'th-sun', avatar: '🙂', name: '',
+    v: 1, sets: [], words: [], folders: [], coins: 0, days: {}, freeze: 0, owned: ['th-sun', 'av-🙂'], theme: 'th-sun', avatar: '🙂', name: '',
     grammar: [], mistakes: [], history: [], best: {}, drafts: null, cache: {},
     cfg: { sets: [], filter: 'todo', order: 'random', limit: 20, secs: 30, next: 4, accent: 'en-US', rate: 0.9, online: true, dark: 'auto', goal: 20, lv5: 30, srsGames: ['mean', 'word', 'typeEn', 'listen', 'listen'], quizMode: 'mean', typeDir: 'typeEn', botLevel: 'normal', meteorSpeed: 1, sky: 'rock', hero: 'knight', weapon: 'sword', field: 'any' },
   });
@@ -55,7 +55,7 @@ const W = {};
   W.word = id => S.words.find(w => w.id === id);
   W.addSet = (name, extra = {}) => { const s = { id: uid(), name: String(name).trim().slice(0, 100) || 'Bộ từ mới', folder: '', color: COLORS[S.sets.length % COLORS.length], created: Date.now(), ...extra }; S.sets.push(s); W.save(); return s; };
   W.delSet = id => { S.sets = S.sets.filter(s => s.id !== id); S.words = S.words.filter(w => w.set !== id); S.cfg.sets = S.cfg.sets.filter(x => x !== id); W.save(); };
-  W.folders = () => [...new Set(S.sets.map(s => s.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+  W.folders = () => [...new Set([...(Array.isArray(S.folders) ? S.folders.filter(f => typeof f === 'string' && f.trim() && f.length <= 100) : []), ...S.sets.map(s => s.folder).filter(Boolean)])].sort((a, b) => a.localeCompare(b, 'vi'));
   const FIELDS = ['en', 'ipa', 'pos', 'vi', 'ex', 'exVi', 'note', 'pic'];
   W.cleanWord = w => { const o = {}; FIELDS.forEach(f => { o[f] = String(w[f] ?? '').replace(/\s+/g, ' ').trim().slice(0, f === 'en' ? 80 : 400); }); if (o.ipa && !/^[/[]/.test(o.ipa)) o.ipa = '/' + o.ipa.replace(/\//g, '') + '/'; o.pos = W.pos(o.pos); return o; };
   W.has = (setId, en) => { const k = W.enKey(en); return S.words.find(w => w.set === setId && W.enKey(w.en) === k); };

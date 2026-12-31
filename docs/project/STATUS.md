@@ -1,9 +1,11 @@
 # Trạng thái dự án Lingozi
 
-- Cập nhật: 2026-12-27.
+- Cập nhật: 2026-12-31.
 - Giai đoạn: **Vòng 1 — Lưu được kiến thức của riêng mình** (2026-11-08 → 2026-11-21), đang ở bước ② Thiết kế. Vòng 0 xong phần việc. Xem [lộ trình](../product/roadmap.md) §5.
-- Phiên gần nhất: [Luyện ngữ pháp và sổ lỗi sai](sessions/2026-12-27-02-grammar-practice.md).
+- Phiên gần nhất: [Tất cả từ và thư mục bộ từ](sessions/2026-12-31-01-word-folders.md).
 - Đã đọc và gộp 4 commit từ `origin/work` vào `main` theo fast-forward, tới `61514e0`. Bàn giao phiên 05 được lưu cùng commit tài liệu tiếp theo; tra bằng `git log -- docs/project/`.
+
+- Phiên 2026-12-31 · 01: thêm `#/tu` và tạo thư mục để nhóm bộ từ; dùng dữ liệu Study của tài khoản. Xem nhật ký phiên để biết kết quả kiểm tra và giới hạn build.
 
 ## Đã hoàn thành
 

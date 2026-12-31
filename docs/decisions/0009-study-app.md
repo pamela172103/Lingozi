@@ -31,3 +31,9 @@ Theo yêu cầu chủ dự án (ôn ngữ pháp ngắt quãng, bài tập tự s
 - `GET /api/study/grammar` trả mọi cấu trúc kèm ví dụ của chính tài khoản, không có ghi chú. Bài tập sinh ở trình duyệt; đáp án là câu người học tự lưu nên không cần giấu.
 - Liên kết nằm ở phía cấu trúc để tab đang mở bản cũ, khi lưu từ, không làm mất liên kết.
 - Xóa tài khoản xóa cả hai collection.
+
+## Bổ sung 2026-12-31 — tất cả từ và thư mục bộ từ
+
+- Trang `#/tu` hiển thị từ trong mọi bộ của tài khoản, có tìm theo từ/nghĩa, mở chi tiết và thêm từ qua luồng hiện có. Danh sách tải từng 100 dòng, từ trùng giữa các bộ giữ thành các dòng riêng kèm tên bộ.
+- Thư mục rỗng lưu dưới dạng danh sách tên `profile.folders` trong `studyProfiles`. Bộ từ tiếp tục dùng trường `folder` hiện có. Tên cũ được lấy từ các bộ từ để tương thích dữ liệu trước đây.
+- Khi hai máy cùng tạo thư mục, gộp danh sách tên để giữ cả hai. Tạo thư mục có thể chọn bộ từ để chuyển vào. Tạo bộ mới khi đang lọc theo thư mục sẽ tự đưa bộ đó vào thư mục nếu chưa nhập thư mục khác.

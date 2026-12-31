@@ -8,7 +8,7 @@
 
   // ---------- Gộp khi hai máy cùng sửa: base là bản chung cuối cùng, mine là bản ở đây, theirs là bản trên máy chủ ----------
   const ADD = new Set(['coins', 'freeze', 'n', 'ok', 's', 'c', 'add', 'bad']); // số đếm thì cộng phần tăng của cả hai
-  const JOIN = new Set(['owned', 'tiles', 'bubbles', 'burger', 'liar', 'quiz', 'spell']); // danh sách đã mua, level đã qua
+  const JOIN = new Set(['folders', 'owned', 'tiles', 'bubbles', 'burger', 'liar', 'quiz', 'spell']); // danh sách đã mua, level đã qua
   const merge = W.merge = (base, mine, theirs, key = '') => {
     if (same(mine, base)) return theirs; if (same(theirs, base) || same(mine, theirs)) return mine;
     if (key === 'history') { const old = new Set((base || []).map(h => h.t)); return [...(mine || []).filter(h => !old.has(h.t)), ...(theirs || [])].sort((a, b) => b.t - a.t).slice(0, 200); }

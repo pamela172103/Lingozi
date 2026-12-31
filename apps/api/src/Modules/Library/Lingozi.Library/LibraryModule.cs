@@ -60,6 +60,13 @@ public static class LibraryModule
         services.AddSingleton<LangleWords>();
         services.AddHostedService<LangleWarmUp>();
         services.AddScoped<SuggestionService>();
+
+        services.AddOptions<AiSuggestionOptions>()
+            .Bind(configuration.GetSection(AiSuggestionOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<IAiWordProvider, ClaudeWordProvider>();
+        services.AddSingleton<AiSuggestionService>();
         return services;
     }
 

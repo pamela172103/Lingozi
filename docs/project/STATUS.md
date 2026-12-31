@@ -1,8 +1,8 @@
 # Trạng thái dự án Lingozi
 
-- Cập nhật: 2026-12-27.
+- Cập nhật: 2026-12-31.
 - Giai đoạn: **Vòng 1 — Lưu được kiến thức của riêng mình** (2026-11-08 → 2026-11-21), đang ở bước ② Thiết kế. Vòng 0 xong phần việc. Xem [lộ trình](../product/roadmap.md) §5.
-- Phiên gần nhất: [Luyện ngữ pháp và sổ lỗi sai](sessions/2026-12-27-02-grammar-practice.md).
+- Phiên gần nhất: [Gợi ý từ do AI soạn](sessions/2026-12-31-01-ai-word-suggestions.md): integration ready, tắt cho tới khi đặt `AiSuggestions__ApiKey`; chưa gọi Claude thật.
 - Đã đọc và gộp 4 commit từ `origin/work` vào `main` theo fast-forward, tới `61514e0`. Bàn giao phiên 05 được lưu cùng commit tài liệu tiếp theo; tra bằng `git log -- docs/project/`.
 
 ## Đã hoàn thành

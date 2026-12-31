@@ -22,6 +22,9 @@ public sealed record SuggestionsResponse(
 
     /// <summary>American pronunciation of a word, from the outside source. <see cref="Ipa"/> is the British one.</summary>
     public string? AmericanIpa { get; init; }
+
+    /// <summary>True when <c>POST /api/library/suggestions/ai</c> can fill in what is missing here.</summary>
+    public bool AiEnabled { get; init; }
 }
 
 /// <summary>
@@ -34,6 +37,7 @@ public sealed partial class SuggestionService(
     IWordReferenceProvider provider,
     WordReferenceCache cache,
     LangleWords langle,
+    IAiWordProvider ai,
     IOptions<PronunciationOptions> options,
     ILogger<SuggestionService> logger)
 {
@@ -45,7 +49,7 @@ public sealed partial class SuggestionService(
     {
         if (string.IsNullOrWhiteSpace(term))
         {
-            return new SuggestionsResponse(null, provider.Enabled, false, [], []);
+            return new SuggestionsResponse(null, provider.Enabled, false, [], []) { AiEnabled = ai.Enabled };
         }
 
         var normalized = ItemRules.Normalize(term);
@@ -94,6 +98,7 @@ public sealed partial class SuggestionService(
         return new SuggestionsResponse(ipa, provider.Enabled, available, meanings, examples) {
             Provider = provider.Name,
             AmericanIpa = kind == ItemKind.Word ? reference?.AmericanIpa : null,
+            AiEnabled = ai.Enabled,
         };
 
         void AddMeanings(IReadOnlyList<ReferenceMeaning> found, string source)

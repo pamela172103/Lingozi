@@ -179,7 +179,7 @@ const W = {};
   // Từ điển của Lingozi (Langle, Scandict): nghĩa ngắn, loại từ, phiên âm, câu ví dụ có dịch
   // Người học khác đã lưu gì cho từ này; chỉ hỏi phần mà các từ điển không có
   W.shared = async (en, r) => {
-    const vi = !r.vi || r.mt, ex = !r.ex; if ((!vi && !ex) || !S.cfg.online || !navigator.onLine) return { vi: [], ex: [] };
+    const vi = !r.vi || r.mt || r.ai === 'vi', ex = !r.ex; if ((!vi && !ex) || !S.cfg.online || !navigator.onLine) return { vi: [], ex: [] };
     const d = await get('/api/study/shared?' + new URLSearchParams({ term: W.enKey(en) })).catch(() => null) || {};
     return { vi: vi ? d.meanings || [] : [], ex: ex ? d.examples || [] : [] };
   };
@@ -187,9 +187,16 @@ const W = {};
   const lingozi = async k => {
     const d = await get('/api/library/suggestions?' + new URLSearchParams({ kind: 'word', term: k })), l = ((d && d.meanings) || []).filter(m => m.source !== 'own'), e = ((d && d.examples) || []).find(x => x.translation && x.text.length < 160);
     const gb = (d && d.ipa && d.ipa.value) || '', us = (d && d.americanIpa) || '', m = l[0] || { text: '' };
-    return l.length || gb || us ? { vi: m.text, pos: POS_OLD[m.partOfSpeech] || '', alts: [...new Set(l.map(m => m.text))].slice(0, 6), gb, us, ex: e ? e.text : '', exVi: e ? e.translation : '' } : null;
+    return l.length || gb || us || (d && d.aiEnabled) ? { vi: m.text, pos: POS_OLD[m.partOfSpeech] || '', alts: [...new Set(l.map(m => m.text))].slice(0, 6), gb, us, ex: e ? e.text : '', exVi: e ? e.translation : '', canAi: !!(d && d.aiEnabled) } : null;
   };
-  // Trả về {en, ipa, pos, vi, ex, exVi, pic, from, fail, other, mt}; mt = không từ điển nào có nghĩa, chỉ có máy dịch.
+  // Nghĩa, loại từ, phiên âm và ví dụ do AI soạn trên máy chủ. Hết lượt trong ngày thì thôi hỏi một lúc.
+  let aiAfter = 0;
+  const askAi = async k => {
+    if (Date.now() < aiAfter) return null;
+    const r = await W.api('/api/library/suggestions/ai', 'POST', { term: k }); if (r.status === 429) aiAfter = Date.now() + 6e5;
+    return r.ok ? r.data : null;
+  };
+  // Trả về {en, ipa, pos, vi, ex, exVi, pic, from, fail, other, mt, ai}; mt = không từ điển nào có nghĩa, chỉ có máy dịch; ai = 'vi' khi nghĩa do AI soạn, 'ex' khi chỉ ví dụ.
   // Lấy trong máy trước, thiếu mới hỏi mạng.
   // Phiên âm theo giọng trong Cài đặt; other = không có đúng giọng đó nên dùng tạm bản khác. Kho trong máy ghi giọng Anh Mỹ.
   W.lookup = async (en, wantEx = true) => {
@@ -200,14 +207,15 @@ const W = {};
     const done = () => { if (!out.ipa && us) { out.ipa = us; out.other = true; } if (whole) { out.from = 'local'; delete out.fail; } return out; };
     if (S.cache[ck]) { const c = S.cache[ck]; for (const f in c) if (!out[f]) out[f] = c[f]; out.from = 'net'; return done(); }
     if (!S.cfg.online || !navigator.onLine) { out.fail = 'off'; return done(); }
-    // Hỏi từ điển của Lingozi trước; chỉ khi ở đó không có nghĩa mới nhờ MyMemory dịch máy
-    const own = lingozi(k).catch(() => null), jobs = await Promise.allSettled([get('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(k)), own.then(o => out.vi || (o && o.vi) ? null : ask(k))]), L = await own;
+    // Hỏi từ điển của Lingozi trước; thiếu nghĩa hoặc ví dụ thì nhờ AI; AI cũng không có nghĩa mới nhờ MyMemory dịch máy
+    const own = lingozi(k).catch(() => null), written = own.then(o => o && o.canAi && ((!out.vi && !o.vi) || (wantEx && !out.ex && !o.ex)) ? askAi(k) : null).catch(() => null), jobs = await Promise.allSettled([get('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(k)), Promise.all([own, written]).then(([o, a]) => out.vi || (o && o.vi) || a ? null : ask(k))]), L = await own, A = await written;
     if (L) { if (!out.vi && L.vi) { out.vi = L.vi; out.pos = out.pos || L.pos; out.alts = L.alts; } if (!out.ex && wantEx && L.ex) { out.ex = L.ex; out.exVi = L.exVi; } }
+    if (A) { if (!out.vi) { out.vi = A.meaning; out.pos = out.pos || A.partOfSpeech; out.ai = 'vi'; } if (!out.ex && wantEx && A.example) { out.ex = A.example; out.exVi = A.exampleTranslation; out.ai = out.ai || 'ex'; } }
     const d = jobs[0].status === 'fulfilled' && Array.isArray(jobs[0].value) ? jobs[0].value : null;
     if (!out.ipa) {
       // dictionaryapi.dev chỉ cho biết giọng qua tên file âm thanh; từ điển của Lingozi ghi rõ từng giọng
       const ph = (d || []).flatMap(e => e.phonetics || []).filter(p => p.text), of = p => ((p.audio || '').match(/-(us|uk|au)\./) || [])[1], by = a => (ph.find(p => of(p) === a) || {}).text;
-      const plain = by(undefined) || (d && d[0] && d[0].phonetic), gb = by('uk') || (L && L.gb), am = by('us') || (L && L.us), right = uk ? gb : am || plain;
+      const plain = by(undefined) || (d && d[0] && d[0].phonetic), gb = by('uk') || (L && L.gb) || (A && A.britishIpa), am = by('us') || (L && L.us) || (A && A.americanIpa), right = uk ? gb : am || plain;
       const v = right || (us ? '' : uk ? am || plain || by('au') : gb || by('au'));
       if (v) { out.ipa = W.cleanWord({ ipa: v.replace(/ɹ/g, 'r') }).ipa; if (!right) out.other = true; }
     }
@@ -220,12 +228,12 @@ const W = {};
       if (!out.ex && wantEx) out.ex = (ms.flatMap(m => m.definitions.map(x => x.example)).filter(x => x && x.length > 14 && x.length < 100 && !/;/.test(x) && word.test(x))[0]) || '';
     }
     if (jobs[1].status === 'rejected') out.fail = 'net'; else if (jobs[1].value) { out.mt = !!jobs[1].value.v; out.vi = jobs[1].value.v.replace(/[.。]$/, '').toLowerCase(); out.alts = jobs[1].value.alts; }
-    if (jobs[0].status === 'rejected' && !L) out.fail = 'net';
+    if (jobs[0].status === 'rejected' && !A && !(L && (L.vi || L.gb || L.us))) out.fail = 'net';
     if (out.ex && !out.exVi) { try { out.exVi = await W.translate(out.ex); } catch (e) { /* câu dịch có thể tự gõ */ } }
     if (!d && !out.vi && !out.fail) out.fail = 'none';
     if (!out.from && (out.vi || out.ipa)) out.from = 'net';
     done();
-    if (!out.fail && out.vi && !(whole && jobs[0].status === 'rejected')) { S.cache[ck] = { ipa: out.ipa, pos: out.pos, vi: out.vi, ex: out.ex, exVi: out.exVi, alts: out.alts, other: out.other, mt: out.mt }; const ks = Object.keys(S.cache); if (ks.length > 400) ks.slice(0, 100).forEach(x => delete S.cache[x]); W.save(); }
+    if (!out.fail && out.vi && !(whole && jobs[0].status === 'rejected')) { S.cache[ck] = { ipa: out.ipa, pos: out.pos, vi: out.vi, ex: out.ex, exVi: out.exVi, alts: out.alts, other: out.other, mt: out.mt, ai: out.ai }; const ks = Object.keys(S.cache); if (ks.length > 400) ks.slice(0, 100).forEach(x => delete S.cache[x]); W.save(); }
     return out;
   };
 }

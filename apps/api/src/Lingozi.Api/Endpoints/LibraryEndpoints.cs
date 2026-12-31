@@ -61,6 +61,16 @@ internal static class LibraryEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 
+        group.MapPost("/suggestions/ai", AiSuggestionAsync)
+            .AddEndpointFilter<ValidateAntiforgeryFilter>()
+            .WithName("GetAiSuggestion")
+            .WithSummary("Nghĩa, loại từ, phiên âm và ví dụ do AI soạn; 204 khi AI tắt, không biết từ hoặc không trả lời (ADR 0011)")
+            .Produces<AiWord>()
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
         group.MapGet("/items/similar", SimilarAsync)
             .WithName("FindSimilarKnowledgeItems")
             .WithSummary("Mục cùng loại có cùng nội dung chuẩn hóa của chính người dùng; chỉ gợi ý (FR-LIB-ITEM-002)")
@@ -176,6 +186,20 @@ internal static class LibraryEndpoints
         return TypedResults.Ok(await service.GetAsync(CurrentUserId(context), parsedKind, term, cancellationToken));
     }
 
+    internal static async Task<IResult> AiSuggestionAsync(
+        AiSuggestionInput body, AiSuggestionService service, HttpContext context, CancellationToken cancellationToken)
+    {
+        var (outcome, word) = await service.GetAsync(CurrentUserId(context), body.Term, cancellationToken);
+        return outcome switch
+        {
+            AiSuggestionOutcome.Found => TypedResults.Ok(word),
+            AiSuggestionOutcome.LimitReached => LibraryProblems.AiLimitReached(),
+            _ => TypedResults.NoContent(),
+        };
+    }
+
+    internal sealed record AiSuggestionInput(string? Term);
+
     internal static async Task<IResult> SimilarAsync(
         string? kind, string? term, IKnowledgeItems service, HttpContext context, CancellationToken cancellationToken)
     {
@@ -239,4 +263,6 @@ internal static class LibraryProblems
     public static IResult NotFound() => Create(StatusCodes.Status404NotFound, "Not Found", "ERR-LIB-404-01");
 
     public static IResult LimitReached() => Create(StatusCodes.Status422UnprocessableEntity, "Unprocessable Entity", "ERR-LIB-422-01");
+
+    public static IResult AiLimitReached() => Create(StatusCodes.Status429TooManyRequests, "Too Many Requests", "ERR-LIB-429-01");
 }
